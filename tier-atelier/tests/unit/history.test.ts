@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { createProject } from '../../src/data/defaults';
+import { createProject, createTier, tierPalette } from '../../src/data/defaults';
+import { t } from '../../src/app/messages';
 import { editProject, hasValidPlacements, type EditorCommand } from '../../src/features/editor/commands';
 import { emptyHistory, HISTORY_LIMIT, recordEdit, retainedBlobKeys, travelHistory } from '../../src/features/editor/history';
 import { matchingIds, selectableIds } from '../../src/features/editor/filter';
@@ -13,6 +14,43 @@ function fixture() {
 }
 const content = <T extends { updatedAt: string }>(project: T) => ({ ...project, updatedAt: '' });
 
+it('offers 15 distinct named background colors including every initial rank and new rank', () => {
+  expect(tierPalette).toHaveLength(15);
+  expect(new Set(tierPalette).size).toBe(15);
+  expect(t.swatchNames).toHaveLength(tierPalette.length);
+  for (const color of tierPalette) expect(color).toMatch(/^#[0-9a-f]{6}$/);
+  for (const tier of [...createProject().tiers, createTier()]) expect(tierPalette).toContain(tier.background);
+});
+
+it('renames by ID in one step, preserving rank properties, assignments and duplicate names', () => {
+  let project = fixture();
+  const first = project.tiers[0]!.id, third = project.tiers[2]!.id;
+  project = editProject(project, { type: 'item.move', id: project.unrankedItemIds[0]!, tierId: first });
+  const edit = recordEdit(project, emptyHistory(), { type: 'tiers.rename', changes: [
+    { id: third, name: ' 特別 ' }, { id: first, name: '特別' },
+  ] });
+  expect(edit.history.past).toHaveLength(1);
+  expect(edit.project.tiers).toEqual(project.tiers.map((tier, i) => i === 0 || i === 2 ? { ...tier, name: '特別' } : tier));
+  const undo = travelHistory(edit.project, edit.history, 'undo');
+  expect(content(undo.project)).toEqual(content(project));
+  expect(content(travelHistory(undo.project, undo.history, 'redo').project)).toEqual(content(edit.project));
+  expect(recordEdit(project, undo.history, { type: 'tiers.rename', changes: [{ id: first, name: ' S ' }] }).history).toBe(undo.history);
+});
+
+it('rejects the entire batch for a locked, missing, repeated or invalid rank', () => {
+  const project = createProject();
+  const first = project.tiers[0]!.id, second = project.tiers[1]!.id;
+  project.tiers[2]!.locked = true;
+  const snapshot = structuredClone(project);
+  for (const change of [
+    { id: project.tiers[2]!.id, name: '変更不可' }, { id: 'missing', name: '不明' }, { id: first, name: '重複' },
+    { id: second, name: '　 ' }, { id: second, name: '長'.repeat(81) },
+  ]) {
+    expect(() => editProject(project, { type: 'tiers.rename', changes: [{ id: first, name: '改名' }, change] })).toThrow();
+    expect(project).toEqual(snapshot);
+  }
+});
+
 it('round-trips all editing commands with stable IDs, placements and unknown keys', () => {
   const project = Object.assign(fixture(), { extension: { retained: 'unknown' } });
   const item = project.unrankedItemIds[0]!, tier = project.tiers[0]!;
@@ -24,6 +62,7 @@ it('round-trips all editing commands with stable IDs, placements and unknown key
     { type: 'item.add', name: '追加項目', description: '追加説明', tags: ['新規'] },
     { type: 'tier.update', id: tier.id, name: '最上位', background: '#123456', foreground: '#ffffff', minHeight: 140, labelWidth: 120, labelSizing: { labelWidthMode: 'auto', labelWidth: 300 } },
     { type: 'tier.duplicate', id: tier.id }, { type: 'tier.move', id: tier.id, index: 2 },
+    { type: 'tiers.rename', changes: [{ id: tier.id, name: '変更後' }, { id: project.tiers[1]!.id, name: '変更後2' }] },
     { type: 'item.update', id: item, name: '編集済み', description: '変更', tags: ['緑'] },
     { type: 'item.duplicate', id: item }, { type: 'item.move', id: item, tierId: tier.id },
     { type: 'items.move', ids: project.unrankedItemIds.slice(1, 3), tierId: tier.id },

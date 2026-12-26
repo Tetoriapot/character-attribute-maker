@@ -5,6 +5,7 @@ import { useEditor } from '../stores/editorStore';
 import type { Selection } from '../data/types';
 import { handleDrop } from '../features/editor/drag';
 import { Sidebar } from '../components/Sidebar';
+import { RenameTiers } from '../components/RenameTiers';
 import { Board } from '../components/Board';
 import { Feedback, ItemForm, Properties } from '../components/Properties';
 import { Dialog } from '../components/Dialog';
@@ -53,7 +54,7 @@ export default function App() {
   const compact = useCompactLayout();
   const [leftVisible, setLeftVisible] = useState(true);
   const [rightVisible, setRightVisible] = useState(true);
-  const [dialog, setDialog] = useState<'add' | 'help' | 'updates' | 'tiers' | 'properties' | 'projects' | 'images' | 'export' | null>(null);
+  const [dialog, setDialog] = useState<'add' | 'help' | 'updates' | 'tiers' | 'rename' | 'properties' | 'projects' | 'images' | 'export' | null>(null);
   const project = useEditor((state) => state.project);
   const editEpoch = useEditor((state) => state.editEpoch);
   const dirty = useEditor((state) => state.dirty);
@@ -92,6 +93,11 @@ export default function App() {
     }
   }
   function addText() { clearError(); setDialog('add'); }
+  function renameTiers() {
+    if (!confirmDrafts()) return;
+    if (draftEdited) useEditor.setState((state) => ({ drafts: {}, editEpoch: state.editEpoch + 1 }));
+    showDialog('rename');
+  }
   function closeDialog() { if (!busy) { clearError(); setDialog(null); } }
   function showDialog(next: typeof dialog) {
     if ((dialog === 'properties' || dialog === 'add') && !confirmDrafts()) return;
@@ -135,7 +141,7 @@ export default function App() {
       {progress && <div className="operation-progress" role="status">{progress}</div>}
       {saveError && <div className="storage-error" role="alert"><p>{saveError}</p><div className="tray-actions"><button className="button secondary small" disabled={busy} onClick={() => void flushSave().catch(() => undefined)}>{s.retry}</button><button className="button secondary small" disabled={busy} onClick={() => void exportProject()}>{s.backup}</button></div></div>}
       <div inert={busy} className={`workspace ${!leftVisible ? 'left-hidden' : ''} ${!rightVisible || compact ? 'right-hidden' : ''}`}>
-        {leftVisible && <aside className="left-panel" aria-label={t.tierList}><Sidebar onSelect={choose} onAddTier={addTier} onAddText={addText} /></aside>}
+        {leftVisible && <aside className="left-panel" aria-label={t.tierList}><Sidebar onRenameTiers={renameTiers} onSelect={choose} onAddTier={addTier} onAddText={addText} /></aside>}
         <main className="canvas"><div className="save-notice"><Icon name="info" size={16} /><span>{s.saveHint}</span></div>
           {(!rightVisible || compact) && !dialog && <Feedback />}
           <Board key={project.id} onSelect={choose} onAddTier={addTier} onAddText={addText} onAddImages={() => setDialog('images')} />
@@ -151,8 +157,9 @@ export default function App() {
       </nav>
       {dialog === 'add' && <Dialog title={t.addTextTitle} onClose={closeDialog} closeDisabled={busy}><ItemForm onDone={closeDialog} /><Feedback /></Dialog>}
       {dialog === 'updates' && <Dialog title={c.updates} onClose={closeDialog} closeDisabled={busy}><ReleaseNotes /></Dialog>}
-      {dialog === 'help' && <Dialog title={t.helpTitle} onClose={closeDialog} closeDisabled={busy}><div className="help-content"><h3>{t.tiers}</h3><p>{t.helpTier}</p><p>{t.helpDelete}</p><h3>{t.items}</h3><p>{t.helpItem}</p><h3>{h.tools}</h3><p>{h.historyHint}</p><p>{h.shortcuts}</p><p>{h.selectionHint}</p><p>{h.deleteHint}</p><p>{d.imageNamesHelp}</p><p>{h.virtualHint}</p><h3>{t.settings}</h3><p>{t.helpKeyboard}</p><p>{t.helpTouch}</p><h3>{c.appearanceTitle}</h3><p>{c.appearanceHelp}</p><h3>{c.backupTitle}</h3><p>{c.backupHelp}</p><h3>{c.exportTitle}</h3><p>{c.exportHelp}</p><h3>{c.offlineTitle}</h3><p>{c.offlineHelp}</p><div className="notice-inline">{t.storageNotice}</div></div></Dialog>}
-      {dialog === 'tiers' && <Dialog drawer title={t.tierList} onClose={closeDialog} closeDisabled={busy}><Sidebar onSelect={choose} onAddTier={addTier} onAddText={addText} /></Dialog>}
+      {dialog === 'help' && <Dialog title={t.helpTitle} onClose={closeDialog} closeDisabled={busy}><div className="help-content"><h3>{t.tiers}</h3><p>{t.helpTier}</p><p>{t.helpRename}</p><p>{t.helpDelete}</p><h3>{t.items}</h3><p>{t.helpItem}</p><h3>{h.tools}</h3><p>{h.historyHint}</p><p>{h.shortcuts}</p><p>{h.selectionHint}</p><p>{h.deleteHint}</p><p>{d.imageNamesHelp}</p><p>{h.virtualHint}</p><h3>{t.settings}</h3><p>{t.helpKeyboard}</p><p>{t.helpTouch}</p><h3>{c.appearanceTitle}</h3><p>{c.appearanceHelp}</p><h3>{c.backupTitle}</h3><p>{c.backupHelp}</p><h3>{c.exportTitle}</h3><p>{c.exportHelp}</p><h3>{c.offlineTitle}</h3><p>{c.offlineHelp}</p><div className="notice-inline">{t.storageNotice}</div></div></Dialog>}
+      {dialog === 'tiers' && <Dialog drawer title={t.tierList} onClose={closeDialog} closeDisabled={busy}><Sidebar onRenameTiers={renameTiers} onSelect={choose} onAddTier={addTier} onAddText={addText} /></Dialog>}
+      {dialog === 'rename' && <RenameTiers key={project.id} onClose={closeDialog} />}
       {dialog === 'properties' && <Dialog drawer title={t.properties} onClose={closeDialog} closeDisabled={busy}><Properties key={editEpoch} /></Dialog>}
       {dialog === 'projects' && <Dialog title={s.projects} onClose={closeDialog} closeDisabled={busy}><ProjectManager onClose={closeDialog} /></Dialog>}
       {dialog === 'images' && <Dialog title={s.images} onClose={closeDialog} closeDisabled={busy}><ImageImport /></Dialog>}

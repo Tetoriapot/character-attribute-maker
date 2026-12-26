@@ -11,6 +11,7 @@ import { themes, rankPresets } from '../design/templates';
 export type EditorCommand =
   | { type: 'project.update'; title: string; description: string }
   | { type: 'tier.add'; afterId?: ID }
+  | { type: 'tiers.rename'; changes: { id: ID; name: string }[] }
   | { type: 'tier.update'; id: ID; name: string; background: string; foreground: string; minHeight?: number; labelWidth?: number | null; labelSizing?: Pick<Required<TierStyle>, 'labelWidth' | 'labelWidthMode'> }
   | { type: 'design.update'; style: Partial<TierStyle> }
   | { type: 'design.theme'; id: string; scope: ThemeScope }
@@ -29,7 +30,7 @@ export type EditorCommand =
   | { type: 'items.move'; ids: ID[]; tierId: ID | null; index?: number };
 
 export class EditorError extends Error {}
-const nameSchema = z.string().trim().min(1).max(80);
+export const nameSchema = z.string().trim().min(1).max(80);
 const colorSchema = z.string().regex(/^#[0-9a-f]{6}$/i);
 function validate<T>(schema: z.ZodType<T>, value: unknown, message: string): T {
   const result = schema.safeParse(value);
@@ -126,6 +127,17 @@ export function editProject(project: Project, command: EditorCommand, listener?:
       case 'tier.add': {
         const index = command.afterId ? draft.tiers.indexOf(getTier(draft, command.afterId)) + 1 : draft.tiers.length;
         draft.tiers.splice(index, 0, createTier());
+        break;
+      }
+      case 'tiers.rename': {
+        const remaining = new Map(draft.tiers.map((tier) => [tier.id, tier]));
+        for (const { id, name } of command.changes) {
+          const tier = remaining.get(id);
+          if (!tier) throw new EditorError(t.errors.missing);
+          ensureUnlocked(tier);
+          tier.name = validate(nameSchema, name, t.errors.name);
+          remaining.delete(id);
+        }
         break;
       }
       case 'tier.update': {

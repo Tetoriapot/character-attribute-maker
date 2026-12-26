@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import type { Item, Project, Tier } from '../data/types';
+import { tierPalette } from '../data/defaults';
 import { useEditor } from '../stores/editorStore';
 import { itemIdsAt, itemLocation } from '../features/editor/commands';
 import { t } from '../app/messages';
@@ -40,6 +41,23 @@ function ConfirmDelete({ kind, id, name, onClose }: { kind: 'tier' | 'item'; id:
   </Dialog>;
 }
 
+function BackgroundPalette({ value, onChange }: { value: string; onChange: (color: string) => void }) {
+  const group = useId();
+  return <fieldset className="tier-palette">
+    <legend>{t.backgroundPalette}</legend>
+    <div className="tier-swatches">
+      {tierPalette.map((color, index) => {
+        const label = `${t.swatchNames[index]} ${color}`;
+        return <label key={color} title={label}>
+          <input type="radio" name={group} aria-label={label}
+            value={color} checked={value.toLowerCase() === color} onChange={() => onChange(color)} />
+          <span style={{ backgroundColor: color }}><Icon name="check" size={18} /></span>
+        </label>;
+      })}
+    </div>
+  </fieldset>;
+}
+
 function PropertyApplyButton() {
   return <button className="button primary full property-apply" type="submit"><Icon name="check" />{t.apply}</button>;
 }
@@ -78,6 +96,7 @@ function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
           <ColorField label={t.background} value={background} onChange={setBackground} />
           <ColorField label={t.foreground} value={foreground} onChange={setForeground} />
         </div>
+        <BackgroundPalette value={background} onChange={setBackground} />
         <div className="label-preview" aria-label={t.preview} style={{ backgroundColor: background, color: foreground }}><span>{name || t.label}</span></div>
         <Field label={d.minHeight} hint="64〜400">{(id) => <input id={id} type="number" required min={64} max={400} value={Number.isFinite(minHeight) ? minHeight : ''} onChange={(e) => setMinHeight(e.target.valueAsNumber)} />}</Field>
         <LabelWidthFields value={labelSizing} onChange={setLabelSizing} />
