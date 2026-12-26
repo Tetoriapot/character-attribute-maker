@@ -67,6 +67,7 @@ function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
     <div className="property-kind"><span>{t.tierSettings}</span><span className="count">{t.itemCount(tier.itemIds.length)}</span></div>
     <form onSubmit={submit}>
       <fieldset disabled={tier.locked}>
+        <button className="button primary full tier-apply" type="submit"><Icon name="check" />{t.apply}</button>
         <Field label={t.tierName}>{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />}</Field>
         <h3 className="section-label">{t.palette}</h3>
         <div className="color-fields">
@@ -78,7 +79,6 @@ function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
         <LabelWidthFields value={labelSizing} onChange={setLabelSizing} />
         <Field label={d.tierWidth} hint={labelSizing.labelWidthMode === 'auto' ? d.autoIndividualWidthHint : d.inherit}>{(id) => <input id={id} type="number" min={MIN_LABEL_WIDTH} max={MAX_LABEL_WIDTH} disabled={labelSizing.labelWidthMode === 'auto'} value={labelWidth} onChange={(e) => setLabelWidth(e.target.value)} />}</Field>
         <p className="field-hint">{d.responsive}</p>
-        <button className="button primary full" type="submit"><Icon name="check" />{t.apply}</button>
       </fieldset>
     </form>
     <div className="property-section"><h3 className="section-label">{t.order}</h3><div className="button-pair">

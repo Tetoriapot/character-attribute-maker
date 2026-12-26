@@ -56,6 +56,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 17px; height: 17px;
 .section-label { font-size: 11px; color: #5d695f; margin: 0 0 12px; font-weight: 600; letter-spacing: .04em; }
 .property-section { padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--line); }
 .property-kind { display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 22px; color: #667464; }
+.tier-apply { margin-bottom: 16px; }
 .color-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .color-value { display: flex; align-items: center; gap: 6px; font-size: 10px; font-family: Consolas, monospace; }
 .color-value input.hex-code { padding: 5px 3px; font-size: 10px; border-color: transparent; background: transparent; }

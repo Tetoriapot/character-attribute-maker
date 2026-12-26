@@ -42,11 +42,13 @@ test('initial editor is accessible and shows autosave status', async ({ page, is
 test('tier names, colors, order, duplicate and deletion work', async ({ page, isMobile }) => {
   await tap(page.getByLabel('ランク「S」を編集', { exact: true }), isMobile);
   const properties = pane(page, isMobile);
+  const apply = properties.getByRole('button', { name: '変更を適用', exact: true });
+  await expect(apply).toBeInViewport({ ratio: 1 });
   await properties.getByLabel('ランク名', { exact: true }).fill('お気に入り');
   await properties.getByLabel('背景色のカラーコード').fill('#336699');
   await properties.getByLabel('文字色のカラーコード').fill('#ffffff');
-  await properties.getByRole('button', { name: '変更を適用', exact: true }).click();
-  if (!isMobile) await expect(properties.getByRole('button', { name: '変更を適用', exact: true })).toBeFocused();
+  await tap(apply, isMobile);
+  if (!isMobile) await expect(apply).toBeFocused();
   await expect(properties.getByLabel('ランク名', { exact: true })).toHaveValue('お気に入り');
   await properties.getByRole('button', { name: '下へ', exact: true }).click();
   await expect(page.locator('.tier-row').nth(1)).toHaveAttribute('aria-label', 'ランク「お気に入り」');
@@ -92,6 +94,7 @@ test('locked tiers reject edits and item moves, and can be unlocked', async ({ p
   let properties = pane(page, isMobile);
   await properties.getByLabel('ランクをロック', { exact: true }).check();
   await expect(properties.getByLabel('ランク名', { exact: true })).toBeDisabled();
+  await expect(properties.getByRole('button', { name: '変更を適用', exact: true })).toBeDisabled();
   await expect(properties.getByRole('button', { name: 'ランクを削除', exact: true })).toBeDisabled();
   await closePane(page, isMobile);
   await addItem(page, isMobile, 'ロック確認');
