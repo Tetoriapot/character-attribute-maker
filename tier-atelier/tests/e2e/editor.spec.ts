@@ -150,10 +150,15 @@ test('item metadata, ordering and confirmed deletion work', async ({ page, isMob
   await addItem(page, isMobile, '二');
   await tap(page.getByLabel('アイテム「二」を編集'), isMobile);
   const properties = pane(page, isMobile);
-  await properties.getByLabel('アイテム名', { exact: true }).fill('二番');
+  const apply = properties.getByRole('button', { name: '変更を適用', exact: true });
+  const name = properties.getByLabel('アイテム名', { exact: true });
+  await name.focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(apply).toBeFocused();
+  await name.fill('二番');
   await properties.getByLabel('説明', { exact: true }).fill('更新した説明');
   await properties.getByLabel('タグ', { exact: true }).fill('日本語, 重複, 重複');
-  await properties.getByRole('button', { name: '変更を適用', exact: true }).click();
+  await tap(apply, isMobile);
   await properties.getByRole('button', { name: '前へ', exact: true }).click();
   await expect(page.getByTestId('unranked-items').locator('.item-name').first()).toHaveText('二番');
   await properties.getByRole('button', { name: 'アイテムを削除', exact: true }).click();

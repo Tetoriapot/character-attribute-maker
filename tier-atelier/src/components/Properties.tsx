@@ -40,6 +40,10 @@ function ConfirmDelete({ kind, id, name, onClose }: { kind: 'tier' | 'item'; id:
   </Dialog>;
 }
 
+function PropertyApplyButton() {
+  return <button className="button primary full property-apply" type="submit"><Icon name="check" />{t.apply}</button>;
+}
+
 function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
   const dispatch = useEditor((state) => state.dispatch);
   const [name, setName] = useState(tier.name);
@@ -67,7 +71,7 @@ function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
     <div className="property-kind"><span>{t.tierSettings}</span><span className="count">{t.itemCount(tier.itemIds.length)}</span></div>
     <form onSubmit={submit}>
       <fieldset disabled={tier.locked}>
-        <button className="button primary full tier-apply" type="submit"><Icon name="check" />{t.apply}</button>
+        <PropertyApplyButton />
         <Field label={t.tierName}>{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />}</Field>
         <h3 className="section-label">{t.palette}</h3>
         <div className="color-fields">
@@ -95,7 +99,7 @@ function TierProperties({ tier, project }: { tier: Tier; project: Project }) {
   </>;
 }
 
-export function ItemForm({ item, onDone }: { item?: Item; onDone?: () => void }) {
+export function ItemForm({ item, locked, onDone }: { item?: Item; locked?: boolean; onDone?: () => void }) {
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [tags, setTags] = useState(item?.tags.join(', ') ?? '');
@@ -113,10 +117,12 @@ export function ItemForm({ item, onDone }: { item?: Item; onDone?: () => void })
     if (success) onDone?.();
   }
   return <form onSubmit={submit}>
+    {item && <PropertyApplyButton />}
+    {locked && <p className="notice-inline">{t.errors.locked}</p>}
     <Field label={t.itemName}>{(id) => <input id={id} value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} placeholder={t.namePlaceholder} />}</Field>
     <Field label={t.description}>{(id) => <textarea id={id} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} placeholder={t.descriptionPlaceholder} />}</Field>
     <Field label={t.tags} hint={t.tagsHint}>{(id) => <input id={id} value={tags} onChange={(e) => setTags(e.target.value)} maxLength={640} />}</Field>
-    <button className="button primary full" type="submit"><Icon name={item ? 'check' : 'plus'} />{item ? t.apply : t.add}</button>
+    {!item && <button className="button primary full" type="submit"><Icon name="plus" />{t.add}</button>}
   </form>;
 }
 
@@ -131,8 +137,7 @@ function ItemProperties({ item, project }: { item: Item; project: Project }) {
   const locked = project.tiers.find((tier) => tier.id === tierId)?.locked;
   return <>
     <div className="property-kind"><span>{t.itemSettings}</span><Icon name="text" /></div>
-    {locked && <p className="notice-inline">{t.errors.locked}</p>}
-    <fieldset disabled={locked}><ItemForm item={item} />
+    <fieldset disabled={locked}><ItemForm item={item} locked={locked} />
       {item.assetId && <CropEditor item={item} />}
       <div className="property-section">
         <Field label={t.destination}>{(id) => <select id={id} value={destination} onChange={(e) => setDestination(e.target.value)}>
