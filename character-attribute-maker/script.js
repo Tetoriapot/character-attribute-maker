@@ -126,10 +126,12 @@
     librarySelectionActions: document.querySelector("#librarySelectionActions"),
     librarySelectionCount: document.querySelector("#librarySelectionCount"),
     librarySelectionHelp: document.querySelector("#librarySelectionHelp"),
+    startLibraryAddButton: document.querySelector("#startLibraryAddButton"),
     startLibrarySelectionButton: document.querySelector("#startLibrarySelectionButton"),
     addAllLibraryButton: document.querySelector("#addAllLibraryButton"),
     cancelLibrarySelectionButton: document.querySelector("#cancelLibrarySelectionButton"),
     selectAllLibraryButton: document.querySelector("#selectAllLibraryButton"),
+    addSelectedLibraryButton: document.querySelector("#addSelectedLibraryButton"),
     deleteSelectedLibraryButton: document.querySelector("#deleteSelectedLibraryButton"),
     deleteAllLibraryButton: document.querySelector("#deleteAllLibraryButton"),
     selectionEmpty: document.querySelector("#selectionEmpty"),
@@ -254,7 +256,7 @@
   let resetEpoch = 0;
   let libraryLoadGeneration = 0;
   let libraryLoadRequestId = 0;
-  let librarySelectionMode = false;
+  let librarySelectionMode = null;
   let mapViewZoom = 100;
   let mapViewMode = "fit";
   let mapViewLayoutFrame = 0;
@@ -907,9 +909,8 @@
     }
   }
 
-  function addAllLibraryImages() {
-    const ids = getUnplacedLibraryIds();
-    if (!ids.length || librarySelectionMode || dom.chooseFilesButton.disabled) return;
+  function addLibraryImages(ids) {
+    if (!ids.length || dom.chooseFilesButton.disabled) return;
 
     finishPendingEdit();
     const before = captureSnapshot();
@@ -920,6 +921,7 @@
       state.placements.push(placement);
       selectedId = placement.id;
     });
+    resetLibrarySelectionState();
     commitBefore(before);
     renderAll();
     dom.placementLayer.lastElementChild?.focus({ preventScroll: true });
@@ -998,7 +1000,7 @@
     const generation = libraryLoadGeneration;
     const requestId = ++libraryLoadRequestId;
     dom.chooseFilesButton.disabled = true;
-    dom.addAllLibraryButton.disabled = true;
+    updateLibraryAddButtons();
     dom.chooseFilesButton.textContent = "読み込み中…";
 
     try {
@@ -1032,7 +1034,7 @@
     } finally {
       if (requestId === libraryLoadRequestId) {
         dom.chooseFilesButton.disabled = false;
-        dom.addAllLibraryButton.disabled = !getUnplacedLibraryIds().length;
+        updateLibraryAddButtons();
         dom.chooseFilesButton.textContent = "ファイルを選択";
         dom.fileInput.value = "";
       }
@@ -1501,19 +1503,30 @@
   }
 
   function resetLibrarySelectionState() {
-    librarySelectionMode = false;
+    librarySelectionMode = null;
     selectedLibraryAssetIds.clear();
   }
 
-  function setLibrarySelectionMode(enabled) {
-    librarySelectionMode = Boolean(enabled && state.libraryIds.length);
+  function updateLibraryAddButtons(hasUnplaced = getUnplacedLibraryIds().length > 0) {
+    const disabled = dom.chooseFilesButton.disabled || !hasUnplaced;
+    dom.startLibraryAddButton.disabled = disabled;
+    dom.addAllLibraryButton.disabled = disabled;
+    dom.addSelectedLibraryButton.disabled =
+      disabled || librarySelectionMode !== "add" || !selectedLibraryAssetIds.size;
+  }
+
+  function setLibrarySelectionMode(mode) {
+    const opener = librarySelectionMode === "add"
+      ? dom.startLibraryAddButton
+      : dom.startLibrarySelectionButton;
+    librarySelectionMode = mode;
     selectedLibraryAssetIds.clear();
     renderLibrary();
 
     if (librarySelectionMode) {
-      dom.imageLibrary.querySelector(".library-card")?.focus();
+      dom.imageLibrary.querySelector(".library-card:enabled")?.focus();
     } else if (state.libraryIds.length) {
-      dom.startLibrarySelectionButton.focus();
+      opener.focus();
     }
   }
 
@@ -1527,10 +1540,11 @@
 
   function toggleAllLibraryAssets() {
     if (!librarySelectionMode || !state.libraryIds.length) return;
-    const allSelected = selectedLibraryAssetIds.size === state.libraryIds.length;
+    const selectable = librarySelectionMode === "add" ? getUnplacedLibraryIds() : state.libraryIds;
+    const allSelected = selectedLibraryAssetIds.size === selectable.length;
     selectedLibraryAssetIds.clear();
     if (!allSelected) {
-      for (const assetId of state.libraryIds) selectedLibraryAssetIds.add(assetId);
+      for (const assetId of selectable) selectedLibraryAssetIds.add(assetId);
     }
     renderLibrary();
     dom.selectAllLibraryButton.focus();
@@ -1587,33 +1601,40 @@
   }
 
   function renderLibrary() {
-    const currentLibraryIds = new Set(state.libraryIds);
-    for (const assetId of selectedLibraryAssetIds) {
-      if (!currentLibraryIds.has(assetId)) selectedLibraryAssetIds.delete(assetId);
-    }
-    if (!state.libraryIds.length) resetLibrarySelectionState();
-
+    const unplacedIds = getUnplacedLibraryIds();
     const hasImages = state.libraryIds.length > 0;
-    const allSelected =
-      hasImages && selectedLibraryAssetIds.size === state.libraryIds.length;
+    if (!hasImages || (librarySelectionMode === "add" && !unplacedIds.length)) {
+      resetLibrarySelectionState();
+    }
+    const adding = librarySelectionMode === "add";
+    const selecting = Boolean(librarySelectionMode);
+    const selectable = new Set(adding ? unplacedIds : state.libraryIds);
+    for (const assetId of selectedLibraryAssetIds) {
+      if (!selectable.has(assetId)) selectedLibraryAssetIds.delete(assetId);
+    }
+
+    const count = selectedLibraryAssetIds.size;
+    const allSelected = count > 0 && count === selectable.size;
     dom.libraryActions.hidden = !hasImages;
-    dom.libraryDefaultActions.hidden = librarySelectionMode;
-    dom.addAllLibraryButton.disabled = dom.chooseFilesButton.disabled || !getUnplacedLibraryIds().length;
-    dom.librarySelectionActions.hidden = !librarySelectionMode;
-    dom.librarySelectionCount.textContent = `${selectedLibraryAssetIds.size}枚選択中`;
+    dom.libraryDefaultActions.hidden = selecting;
+    updateLibraryAddButtons(unplacedIds.length > 0);
+    dom.librarySelectionActions.hidden = !selecting;
+    dom.librarySelectionCount.textContent = `${count}枚選択中`;
+    dom.librarySelectionHelp.textContent = adding
+      ? "マップに追加する画像を選んでください。"
+      : "削除したい画像をクリックして選択してください。";
     dom.selectAllLibraryButton.textContent = allSelected ? "すべて解除" : "すべて選択";
-    dom.deleteSelectedLibraryButton.disabled = selectedLibraryAssetIds.size === 0;
-    dom.deleteSelectedLibraryButton.textContent = selectedLibraryAssetIds.size
-      ? `選択を削除（${selectedLibraryAssetIds.size}）`
-      : "選択を削除";
-    dom.imageLibrary.classList.toggle("is-selecting", librarySelectionMode);
-    dom.imageLibrary.setAttribute(
-      "aria-label",
-      librarySelectionMode ? "削除する画像を選択" : "アップロードした画像",
-    );
-    if (librarySelectionMode) {
+    dom.addSelectedLibraryButton.hidden = !adding;
+    dom.addSelectedLibraryButton.textContent = count ? `選択を追加（${count}）` : "選択を追加";
+    dom.deleteSelectedLibraryButton.hidden = adding;
+    dom.deleteSelectedLibraryButton.disabled = librarySelectionMode !== "delete" || count === 0;
+    dom.deleteSelectedLibraryButton.textContent = count ? `選択を削除（${count}）` : "選択を削除";
+    dom.imageLibrary.classList.toggle("is-selecting", selecting);
+    if (selecting) {
+      dom.imageLibrary.setAttribute("aria-label", adding ? "追加する画像を選択" : "削除する画像を選択");
       dom.imageLibrary.setAttribute("aria-describedby", "librarySelectionHelp");
     } else {
+      dom.imageLibrary.setAttribute("aria-label", "アップロードした画像");
       dom.imageLibrary.removeAttribute("aria-describedby");
     }
 
@@ -1631,29 +1652,35 @@
       button.type = "button";
       button.className = "library-card";
       const isSelected = selectedLibraryAssetIds.has(assetId);
-      button.classList.toggle("is-selection-mode", librarySelectionMode);
+      button.disabled = !selectable.has(assetId);
+      button.classList.toggle("is-selection-mode", selecting);
       button.classList.toggle("is-selected", isSelected);
-      button.draggable = !librarySelectionMode;
+      button.draggable = !selecting;
       button.dataset.assetId = assetId;
-      if (librarySelectionMode) {
-        const action = isSelected ? "の選択を解除" : "を削除対象に選択";
-        button.title = `${asset.fileName}${action}`;
-        button.setAttribute("aria-label", `${asset.fileName}${action}`);
+
+      const cardMark = document.createElement("span");
+      cardMark.setAttribute("aria-hidden", "true");
+      if (button.disabled) {
+        button.title = `${asset.fileName}（配置済み）`;
+        cardMark.className = "library-card-placed";
+        cardMark.textContent = "配置済み";
+      } else if (selecting) {
+        const action = adding ? "を追加対象に選択" : "を削除対象に選択";
+        button.title = asset.fileName + (isSelected ? "の選択を解除" : action);
         button.setAttribute("aria-pressed", String(isSelected));
+        cardMark.className = "library-card-select";
+        cardMark.textContent = "✓";
       } else {
         button.title = `${asset.fileName}をマップへ配置`;
-        button.setAttribute("aria-label", `${asset.fileName}をマップへ配置`);
+        cardMark.className = "library-card-add";
+        cardMark.textContent = "+";
       }
+      button.setAttribute("aria-label", button.title);
 
       const image = document.createElement("img");
       image.src = asset.src;
       image.alt = "";
       image.draggable = false;
-
-      const cardMark = document.createElement("span");
-      cardMark.className = librarySelectionMode ? "library-card-select" : "library-card-add";
-      cardMark.textContent = librarySelectionMode ? "✓" : "+";
-      cardMark.setAttribute("aria-hidden", "true");
 
       button.append(image, cardMark);
       item.append(button);
@@ -2066,7 +2093,7 @@
 
     if (event.key === "Escape" && librarySelectionMode) {
       event.preventDefault();
-      setLibrarySelectionMode(false);
+      setLibrarySelectionMode(null);
       return;
     }
 
@@ -2093,7 +2120,11 @@
     if (librarySelectionMode) {
       if (event.key === "Delete" || event.key === "Backspace") {
         event.preventDefault();
-        showToast("画像一覧の「選択を削除」ボタンを使ってください");
+        showToast(
+          librarySelectionMode === "add"
+            ? "画像を削除するには、先に「キャンセル」を押してください"
+            : "画像一覧の「選択を削除」ボタンを使ってください",
+        );
       }
       return;
     }
@@ -3194,14 +3225,18 @@
 
     dom.chooseFilesButton.addEventListener("click", () => dom.fileInput.click());
     dom.fileInput.addEventListener("change", () => handleFiles(dom.fileInput.files));
+    dom.startLibraryAddButton.addEventListener("click", () => setLibrarySelectionMode("add"));
     dom.startLibrarySelectionButton.addEventListener("click", () =>
-      setLibrarySelectionMode(true),
+      setLibrarySelectionMode("delete"),
     );
-    dom.addAllLibraryButton.addEventListener("click", addAllLibraryImages);
+    dom.addAllLibraryButton.addEventListener("click", () => addLibraryImages(getUnplacedLibraryIds()));
     dom.cancelLibrarySelectionButton.addEventListener("click", () =>
-      setLibrarySelectionMode(false),
+      setLibrarySelectionMode(null),
     );
     dom.selectAllLibraryButton.addEventListener("click", toggleAllLibraryAssets);
+    dom.addSelectedLibraryButton.addEventListener("click", () =>
+      addLibraryImages(getUnplacedLibraryIds().filter((id) => selectedLibraryAssetIds.has(id))),
+    );
     dom.deleteSelectedLibraryButton.addEventListener("click", () =>
       deleteLibraryAssets(selectedLibraryAssetIds),
     );

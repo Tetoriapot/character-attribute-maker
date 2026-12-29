@@ -223,12 +223,12 @@
           <div id="libraryActions" class="library-actions" hidden>
             <div id="libraryDefaultActions" class="library-action-row">
               <button
-                id="startLibrarySelectionButton"
+                id="startLibraryAddButton"
                 class="button button-secondary button-compact"
                 type="button"
                 aria-controls="imageLibrary"
               >
-                選択して削除
+                選択して追加
               </button>
               <button
                 id="addAllLibraryButton"
@@ -238,6 +238,14 @@
                 title="未配置の画像をすべてマップに追加"
               >
                 すべて追加
+              </button>
+              <button
+                id="startLibrarySelectionButton"
+                class="button button-secondary button-compact"
+                type="button"
+                aria-controls="imageLibrary"
+              >
+                選択して削除
               </button>
               <button
                 id="deleteAllLibraryButton"
@@ -260,9 +268,7 @@
                   キャンセル
                 </button>
               </div>
-              <p id="librarySelectionHelp" class="library-selection-help">
-                削除したい画像をクリックして選択してください。
-              </p>
+              <p id="librarySelectionHelp" class="library-selection-help"></p>
               <div class="library-action-row">
                 <button
                   id="selectAllLibraryButton"
@@ -270,6 +276,16 @@
                   type="button"
                 >
                   すべて選択
+                </button>
+                <button
+                  id="addSelectedLibraryButton"
+                  class="button button-primary button-compact"
+                  type="button"
+                  aria-controls="placementLayer"
+                  disabled
+                  hidden
+                >
+                  選択を追加
                 </button>
                 <button
                   id="deleteSelectedLibraryButton"
@@ -1003,7 +1019,7 @@
               <span class="help-step-number" aria-hidden="true">3</span>
               <div>
                 <strong>マップへ配置して整える</strong>
-                <p>サムネイルをクリックすると、画像を1枚ずつ配置できます。「すべて追加」を押すと、まだ配置していない画像がまとめてマップに並びます。画像はドラッグで移動できます。選択すると名前・サイズ・枠・形状を変更できます。</p>
+                <p>サムネイルをクリックすると、画像を1枚ずつ配置できます。複数まとめて配置するには、「選択して追加」で画像を選び、「選択を追加」を押します。「すべて追加」を押すと、未配置の画像がすべてマップに並びます。画像はドラッグで移動でき、選択すると名前・サイズ・枠・形状を変更できます。</p>
               </div>
             </li>
             <li>
