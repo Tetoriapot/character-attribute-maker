@@ -258,17 +258,26 @@ test('invalid links, empty output, limits and unsupported encoding recover witho
 
 test('export waits for fonts and mobile controls do not overflow', async ({ page, isMobile }) => {
   await open(page);
-  await page.evaluate(() => {
+  // Synchronize with the font request itself, without adding a control that scrolls the mobile dialog.
+  const fonts = await page.evaluateHandle(() => {
     const original = document.fonts.load.bind(document.fonts);
-    let release: () => void;
+    let release!: () => void, notify!: () => void;
+    const started = new Promise<void>((resolve) => { notify = resolve; });
     const wait = new Promise<void>((resolve) => { release = resolve; });
-    Object.defineProperty(document.fonts, 'load', { configurable: true, value: async (...args: Parameters<FontFaceSet['load']>) => { await wait; return original(...args); } });
-    const button = document.createElement('button'); button.id = 'test-font-release'; button.textContent = 'フォント読み込み完了'; button.onclick = () => release(); document.querySelector('dialog .dialog-content')!.append(button);
+    Object.defineProperty(document.fonts, 'load', { configurable: true, value: async (...args: Parameters<FontFaceSet['load']>) => {
+      notify();
+      await wait;
+      return original(...args);
+    } });
+    return { started, release };
   });
   await dialog(page).getByRole('button', { name: 'プレビューを作成', exact: true }).click();
-  await expect(dialog(page).getByRole('button', { name: '画像を保存', exact: true })).toBeDisabled();
-  await page.locator('#test-font-release').click(); await expect(dialog(page).getByRole('button', { name: '画像を保存', exact: true })).toBeEnabled();
-  await page.locator('#test-font-release').evaluate((button) => button.remove());
+  await fonts.evaluate((gate) => gate.started);
+  const save = dialog(page).getByRole('button', { name: '画像を保存', exact: true });
+  await expect(save).toBeDisabled();
+  await fonts.evaluate((gate) => gate.release());
+  await fonts.dispose();
+  await expect(save).toBeEnabled({ timeout: 15000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (isMobile) { await page.setViewportSize({ width: 320, height: 844 }); expect(await dialog(page).evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true); }
 });
