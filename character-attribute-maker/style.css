@@ -611,6 +611,15 @@ button:disabled {
   font-size: 11px;
 }
 
+#libraryDefaultActions {
+  grid-template-columns: 1.2fr 1fr 1fr;
+  gap: 6px;
+}
+
+#libraryDefaultActions .button {
+  padding-inline: 3px;
+}
+
 .library-selection-actions {
   display: grid;
   gap: 8px;
@@ -1855,7 +1864,6 @@ kbd {
   position: absolute;
   top: calc(100% + 6px);
   top: calc(100% + 0.75cqw);
-  display: block;
   padding: 2px 5px;
   padding: max(1px, 0.25cqw) max(4px, 0.65cqw);
   overflow: hidden;
@@ -2434,7 +2442,7 @@ body.has-info-dialog::before {
   }
 
   .workspace {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .settings-panel {

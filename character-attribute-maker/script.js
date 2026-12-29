@@ -127,6 +127,7 @@
     librarySelectionCount: document.querySelector("#librarySelectionCount"),
     librarySelectionHelp: document.querySelector("#librarySelectionHelp"),
     startLibrarySelectionButton: document.querySelector("#startLibrarySelectionButton"),
+    addAllLibraryButton: document.querySelector("#addAllLibraryButton"),
     cancelLibrarySelectionButton: document.querySelector("#cancelLibrarySelectionButton"),
     selectAllLibraryButton: document.querySelector("#selectAllLibraryButton"),
     deleteSelectedLibraryButton: document.querySelector("#deleteSelectedLibraryButton"),
@@ -795,13 +796,13 @@
     return placement;
   }
 
-  function createPlacement(assetId, x, y) {
+  function createPlacement(assetId, x, y, size = DEFAULT_CHARACTER_SIZE) {
     return constrainPlacement({
       id: nextId("placement"),
       assetId,
       x,
       y,
-      size: DEFAULT_CHARACTER_SIZE,
+      size,
       name: "",
       borderColor: "#ffffff",
       borderWidth: 3,
@@ -857,6 +858,72 @@
     state.placements.push(placement);
     selectedId = placement.id;
     return placement;
+  }
+
+  function getUnplacedLibraryIds() {
+    const placed = new Set(state.placements.map((placement) => placement.assetId));
+    return state.libraryIds.filter((id) => !placed.has(id));
+  }
+
+  function getBatchPositions(count) {
+    const total = state.placements.length + count;
+    const inset = state.appearance.labelLayout === "inside" ? MAP_SIZE * 0.1 : 0;
+    const gap = 8;
+    let columns = Math.ceil(Math.sqrt(total));
+    let rows = Math.ceil(total / columns);
+    const bounds = state.placements.map((item) => {
+      const caption = captionIsVisible(item) ? getCaptionMetrics(item) : null;
+      return {
+        left: caption ? Math.min(item.x, caption.left) : item.x,
+        right: caption ? Math.max(item.x + item.size, caption.left + caption.width) : item.x + item.size,
+        top: item.y,
+        bottom: item.y + item.size + (caption ? CAPTION_SPACE : 0),
+      };
+    });
+
+    // 既存の画像を避けられるまで列を増やし、枚数が多いときは余白を縮める。
+    while (true) {
+      const minimumSpan = columns * (MIN_CHARACTER_SIZE + gap);
+      const span = Math.min(MAP_SIZE, Math.max(MAP_SIZE - inset * 2, minimumSpan));
+      const size = clamp(Math.floor(span / columns) - gap, MIN_CHARACTER_SIZE, DEFAULT_CHARACTER_SIZE);
+      const step = Math.min(size + gap, (span - size) / Math.max(1, columns - 1));
+      const left = (MAP_SIZE - size - step * (columns - 1)) / 2;
+      const top = (MAP_SIZE - size - step * (rows - 1)) / 2;
+      const free = [];
+      const occupied = [];
+      for (let i = 0; i < columns * rows; i += 1) {
+        const x = left + (i % columns) * step;
+        const y = top + Math.floor(i / columns) * step;
+        const overlaps = bounds.some(
+          (box) => x < box.right && x + size > box.left && y < box.bottom && y + size > box.top,
+        );
+        (overlaps ? occupied : free).push({ x, y, size });
+        if (free.length === count) return free;
+      }
+      // 最小サイズでも収まらない場合は、空き位置から使って全件を配置する。
+      if ((columns + 1) * MIN_CHARACTER_SIZE > MAP_SIZE) return free.concat(occupied);
+      columns += 1;
+      rows = columns;
+    }
+  }
+
+  function addAllLibraryImages() {
+    const ids = getUnplacedLibraryIds();
+    if (!ids.length || librarySelectionMode || dom.chooseFilesButton.disabled) return;
+
+    finishPendingEdit();
+    const before = captureSnapshot();
+    const positions = getBatchPositions(ids.length);
+    ids.forEach((assetId, index) => {
+      const { x, y, size } = positions[index];
+      const placement = createPlacement(assetId, x, y, size);
+      state.placements.push(placement);
+      selectedId = placement.id;
+    });
+    commitBefore(before);
+    renderAll();
+    dom.placementLayer.lastElementChild?.focus({ preventScroll: true });
+    showToast(`${ids.length}枚の画像をマップに追加しました`);
   }
 
   function deleteSelected() {
@@ -931,6 +998,7 @@
     const generation = libraryLoadGeneration;
     const requestId = ++libraryLoadRequestId;
     dom.chooseFilesButton.disabled = true;
+    dom.addAllLibraryButton.disabled = true;
     dom.chooseFilesButton.textContent = "読み込み中…";
 
     try {
@@ -964,6 +1032,7 @@
     } finally {
       if (requestId === libraryLoadRequestId) {
         dom.chooseFilesButton.disabled = false;
+        dom.addAllLibraryButton.disabled = !getUnplacedLibraryIds().length;
         dom.chooseFilesButton.textContent = "ファイルを選択";
         dom.fileInput.value = "";
       }
@@ -1529,6 +1598,7 @@
       hasImages && selectedLibraryAssetIds.size === state.libraryIds.length;
     dom.libraryActions.hidden = !hasImages;
     dom.libraryDefaultActions.hidden = librarySelectionMode;
+    dom.addAllLibraryButton.disabled = dom.chooseFilesButton.disabled || !getUnplacedLibraryIds().length;
     dom.librarySelectionActions.hidden = !librarySelectionMode;
     dom.librarySelectionCount.textContent = `${selectedLibraryAssetIds.size}枚選択中`;
     dom.selectAllLibraryButton.textContent = allSelected ? "すべて解除" : "すべて選択";
@@ -3127,6 +3197,7 @@
     dom.startLibrarySelectionButton.addEventListener("click", () =>
       setLibrarySelectionMode(true),
     );
+    dom.addAllLibraryButton.addEventListener("click", addAllLibraryImages);
     dom.cancelLibrarySelectionButton.addEventListener("click", () =>
       setLibrarySelectionMode(false),
     );
