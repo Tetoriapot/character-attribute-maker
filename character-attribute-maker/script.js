@@ -14,6 +14,7 @@
   const SUPPORTED_EXTENSIONS = /\.(png|jpe?g|webp)$/i;
   const BACKGROUND_MODES = new Set(["solid", "gradient", "image", "transparent"]);
   const LABEL_LAYOUTS = new Set(["inside", "outside"]);
+  const TITLE_ALIGNMENTS = new Set(["left", "center", "right"]);
   const AXIS_LENGTH_MIN = 50;
   const AXIS_LENGTH_MAX = 90;
   const AXIS_ARROW_SIZE_MIN = 6;
@@ -28,9 +29,9 @@
   const MAP_ZOOM_MAX = 200;
   const MAP_ZOOM_STEP = 10;
   const MAP_VIEWPORT_MIN_HEIGHT = 280;
-  const MAP_VIEWPORT_MAX_HEIGHT = 832;
   const MAP_VIEWPORT_MOBILE_MAX_HEIGHT = 620;
   const MAP_VIEWPORT_MOBILE_RATIO = 0.72;
+  const mobileLayout = window.matchMedia("(max-width: 880px)");
   const OUTSIDE_VERTICAL_LABEL_MAX_CHARACTERS = 11;
   const OUTSIDE_PLOT_RECT = Object.freeze({ x: 100, y: 134, size: 600 });
   const OUTSIDE_PLOT_BOUNDARY_COLOR = "#71827c";
@@ -97,6 +98,11 @@
     resetButton: document.querySelector("#resetButton"),
     mapTitleInput: document.querySelector("#mapTitleInput"),
     mapTitleDisplay: document.querySelector("#mapTitleDisplay"),
+    titleAlignButtons: document.querySelectorAll("[data-title-align]"),
+    titleColorButtons: document.querySelectorAll("[data-title-color-mode]"),
+    titleColorField: document.querySelector("#titleColorField"),
+    titleColorInput: document.querySelector("#titleColorInput"),
+    titleColorValue: document.querySelector("#titleColorValue"),
     insideLabelLayoutButton: document.querySelector("#insideLabelLayoutButton"),
     outsideLabelLayoutButton: document.querySelector("#outsideLabelLayoutButton"),
     outsideLabelOptions: document.querySelector("#outsideLabelOptions"),
@@ -209,9 +215,11 @@
     includeBackgroundInput: document.querySelector("#includeBackgroundInput"),
     exportScaleInput: document.querySelector("#exportScaleInput"),
     exportButton: document.querySelector("#exportButton"),
+    workspace: document.querySelector("#mainContent"),
     canvasPanel: document.querySelector(".canvas-panel"),
-    canvasPanelHeader: document.querySelector(".canvas-panel-header"),
-    mapViewToolbar: document.querySelector(".map-view-toolbar"),
+    mapMenu: document.querySelector("#mapMenu"),
+    mapMenuToggle: document.querySelector("#mapMenuToggle"),
+    siteFooter: document.querySelector(".site-footer"),
     zoomOutButton: document.querySelector("#zoomOutButton"),
     mapZoomInput: document.querySelector("#mapZoomInput"),
     mapZoomOutput: document.querySelector("#mapZoomOutput"),
@@ -286,6 +294,9 @@
         axisLineWidth: 2.5,
         axisOpacity: 100,
         textColor: "#26332f",
+        titleAlign: null,
+        titleColorMode: "shared",
+        titleColor: null,
         fontFamily: "yu-gothic-ui",
         labelLayout: "inside",
         verticalSideLabels: true,
@@ -326,6 +337,13 @@
       }
       if (LABEL_LAYOUTS.has(appearance.labelLayout)) {
         state.appearance.labelLayout = appearance.labelLayout;
+      }
+      if (TITLE_ALIGNMENTS.has(appearance.titleAlign)) {
+        state.appearance.titleAlign = appearance.titleAlign;
+      }
+      if (isHexColor(appearance.titleColor)) {
+        state.appearance.titleColor = appearance.titleColor.toLowerCase();
+        if (appearance.titleColorMode === "custom") state.appearance.titleColorMode = "custom";
       }
       if (typeof appearance.verticalSideLabels === "boolean") {
         state.appearance.verticalSideLabels = appearance.verticalSideLabels;
@@ -695,41 +713,23 @@
     }
   }
 
-  function calculateMapViewportHeight() {
-    const visualViewport = window.visualViewport;
-    const visibleHeight = visualViewport?.height || document.documentElement.clientHeight;
-    if (window.matchMedia("(max-width: 880px)").matches) {
-      return clamp(
-        Math.floor(visibleHeight * MAP_VIEWPORT_MOBILE_RATIO),
-        MAP_VIEWPORT_MIN_HEIGHT,
-        MAP_VIEWPORT_MOBILE_MAX_HEIGHT,
-      );
-    }
-
-    const visibleBottom = visualViewport
-      ? visualViewport.offsetTop + visualViewport.height
-      : document.documentElement.clientHeight;
-    const viewportTop = dom.mapViewport.getBoundingClientRect().top;
-    const statusStyle = window.getComputedStyle(dom.selectionStatus);
-    const panelStyle = window.getComputedStyle(dom.canvasPanel);
-    const reservedBelow =
-      dom.selectionStatus.offsetHeight +
-      pixelValue(statusStyle, "marginTop") +
-      pixelValue(statusStyle, "marginBottom") +
-      pixelValue(panelStyle, "paddingBottom") +
-      pixelValue(panelStyle, "borderBottomWidth") +
-      4;
+  function calculateMobileViewportHeight() {
+    const visibleHeight = window.visualViewport?.height || document.documentElement.clientHeight;
     return clamp(
-      Math.floor(visibleBottom - viewportTop - reservedBelow),
+      Math.floor(visibleHeight * MAP_VIEWPORT_MOBILE_RATIO),
       MAP_VIEWPORT_MIN_HEIGHT,
-      MAP_VIEWPORT_MAX_HEIGHT,
+      MAP_VIEWPORT_MOBILE_MAX_HEIGHT,
     );
   }
 
   function calculateFitZoom() {
     const frameStyle = window.getComputedStyle(dom.mapFrame);
-    const viewportWidth = dom.mapViewport.clientWidth;
-    const viewportHeight = dom.mapViewport.clientHeight;
+    // 自動調整で消えるスクロールバーを除き、モバイルの固定の余白だけを残す。
+    const viewport = dom.mapViewport;
+    const viewportWidth = mobileLayout.matches
+      ? viewport.clientWidth
+      : viewport.offsetWidth - viewport.clientLeft * 2;
+    const viewportHeight = viewport.offsetHeight - viewport.clientTop * 2;
     const frameChromeWidth =
       pixelValue(frameStyle, "paddingLeft") +
       pixelValue(frameStyle, "paddingRight") +
@@ -743,14 +743,14 @@
     const widthScale = Math.max(0, viewportWidth - frameChromeWidth - 2) / MAP_SIZE;
     const heightScale = Math.max(0, viewportHeight - frameChromeHeight - 2) / MAP_SIZE;
     return clamp(
-      Math.floor(Math.min(widthScale, heightScale, 1) * 100),
+      Math.floor(Math.min(widthScale, heightScale) * 100),
       MAP_ZOOM_MIN,
-      100,
+      MAP_ZOOM_MAX,
     );
   }
 
   function refreshMapView({ announce = false } = {}) {
-    dom.mapViewport.style.height = `${calculateMapViewportHeight()}px`;
+    dom.mapViewport.style.height = mobileLayout.matches ? `${calculateMobileViewportHeight()}px` : "";
     if (mapViewMode === "fit") {
       setMapViewZoom(calculateFitZoom(), {
         mode: "fit",
@@ -1096,16 +1096,73 @@
     else label.removeAttribute("title");
   }
 
-  function renderAxis() {
+  function getTitleAlignment() {
+    // 位置を指定するまでは従来の内側・外側それぞれの配置を使う。
+    const { titleAlign, labelLayout } = state.appearance;
+    return titleAlign ?? (labelLayout === "outside" ? "center" : "left");
+  }
+
+  function getTitleColor() {
+    const { titleColorMode, titleColor, textColor } = state.appearance;
+    return titleColorMode === "custom" ? titleColor : textColor;
+  }
+
+  const headingMeasure = document.createElement("canvas").getContext("2d");
+  const stackedLabel = { y: 48, lineHeight: 30, width: 300, fontSize: 26 };
+
+  function getMapHeading() {
     const title = state.mapTitle.trim();
-    dom.mapTitleInput.value = state.mapTitle;
+    const outside = state.appearance.labelLayout === "outside";
+    const align = getTitleAlignment();
+    const inset = outside ? 64 : 18;
+    const stacked = !outside && align === "center" && Boolean(title);
+    const width = outside || stacked ? MAP_SIZE - 2 * inset : 220;
+    const left = align === "right" ? MAP_SIZE - inset - width : inset;
+    const x = { left: inset, center: MAP_SIZE / 2, right: MAP_SIZE - inset }[align];
+
+    // 図の内側で中央に寄せるときだけ、上の評価語をタイトルの下に並べる。
+    let topLines = [];
+    if (stacked && state.axis.top.trim()) {
+      if (headingMeasure) {
+        headingMeasure.font = `800 ${stackedLabel.fontSize}px ${getFontStack()}`;
+        topLines = splitTextToLines(headingMeasure, state.axis.top, stackedLabel.width, 2);
+      } else {
+        topLines = [state.axis.top];
+      }
+    }
+    const minAxisTop = topLines.length
+      ? stackedLabel.y + (topLines.length - 0.5) * stackedLabel.lineHeight + 1
+      : 0;
+    return { title, align, width, left, x, stacked, topLines, minAxisTop };
+  }
+
+  function renderMapHeading() {
+    const { title, align, width, left, stacked, topLines, minAxisTop } = getMapHeading();
     dom.mapTitleDisplay.textContent = title;
     dom.mapTitleDisplay.hidden = !title;
+    dom.mapTitleDisplay.style.textAlign = align;
+    dom.mapTitleDisplay.style.left = `${(left / MAP_SIZE) * 100}%`;
+    dom.mapTitleDisplay.style.width = `${(width / MAP_SIZE) * 100}%`;
     if (title) dom.mapTitleDisplay.title = state.mapTitle;
     else dom.mapTitleDisplay.removeAttribute("title");
+    dom.mapComposition.classList.toggle("has-stacked-title", stacked);
+    dom.mapComposition.style.setProperty("--map-axis-min-top", `${(minAxisTop / MAP_SIZE) * 100}%`);
+    renderAxisLabel(dom.topAxisLabel, "top", state.axis.top);
+    if (stacked) dom.topAxisLabel.textContent = topLines.join("\n");
+  }
 
+  function renderTitleColor() {
+    const { titleColorMode, titleColor, textColor } = state.appearance;
+    dom.mapTitleDisplay.style.color = getTitleColor();
+    dom.titleColorField.hidden = titleColorMode !== "custom";
+    dom.titleColorInput.value = titleColor ?? textColor;
+    dom.titleColorValue.textContent = dom.titleColorInput.value.toUpperCase();
+  }
+
+  function renderAxis() {
+    dom.mapTitleInput.value = state.mapTitle;
+    dom.topLabelInput.value = state.axis.top;
     const bindings = [
-      [dom.topLabelInput, dom.topAxisLabel, "top", state.axis.top],
       [dom.bottomLabelInput, dom.bottomAxisLabel, "bottom", state.axis.bottom],
       [dom.leftLabelInput, dom.leftAxisLabel, "left", state.axis.left],
       [dom.rightLabelInput, dom.rightAxisLabel, "right", state.axis.right],
@@ -1258,6 +1315,15 @@
     );
     dom.mapComposition.style.setProperty("--map-text-color", state.appearance.textColor);
     dom.mapComposition.style.setProperty("--map-font-family", getFontStack());
+    renderMapHeading();
+    renderTitleColor();
+    for (const button of dom.titleAlignButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.titleAlign === getTitleAlignment()));
+    }
+    for (const button of dom.titleColorButtons) {
+      const selected = button.dataset.titleColorMode === state.appearance.titleColorMode;
+      button.setAttribute("aria-pressed", String(selected));
+    }
 
     dom.insideLabelLayoutButton.setAttribute("aria-pressed", String(!isOutsideLayout));
     dom.outsideLabelLayoutButton.setAttribute("aria-pressed", String(isOutsideLayout));
@@ -1920,6 +1986,7 @@
       target instanceof HTMLTextAreaElement ||
       target instanceof HTMLSelectElement ||
       target instanceof HTMLButtonElement ||
+      target?.matches?.("summary") ||
       target?.isContentEditable
     );
   }
@@ -2089,6 +2156,18 @@
     showToast(layout === "outside" ? "文字を図の外側へ配置しました" : "文字を図の内側へ配置しました");
   }
 
+  function setTitleOption(key, value) {
+    if (state.appearance[key] === value) return;
+    finishPendingEdit();
+    const before = captureSnapshot();
+    state.appearance[key] = value;
+    if (key === "titleColorMode" && value === "custom") {
+      state.appearance.titleColor ??= state.appearance.textColor;
+    }
+    commitBefore(before);
+    renderAppearance();
+  }
+
   function applyPreset(name) {
     const preset = PRESETS[name];
     if (!preset) return;
@@ -2150,11 +2229,12 @@
     maxWidth,
     textAlign = "center",
     initialFontSize = 26,
+    color = state.appearance.textColor,
   ) {
     if (!text.trim()) return;
     let fontSize = initialFontSize;
     context.save();
-    context.fillStyle = state.appearance.textColor;
+    context.fillStyle = color;
     context.textAlign = textAlign;
     context.textBaseline = "middle";
     context.font = `800 ${fontSize}px ${getFontStack()}`;
@@ -2178,10 +2258,11 @@
     maxWidth,
     textAlign = "center",
     initialFontSize = 24,
+    color = state.appearance.textColor,
   ) {
     if (!text.trim()) return;
     context.save();
-    context.fillStyle = state.appearance.textColor;
+    context.fillStyle = color;
     context.textAlign = textAlign;
     context.textBaseline = "middle";
     context.font = `800 ${initialFontSize}px ${getFontStack()}`;
@@ -2381,6 +2462,18 @@
     return { x: 0, y: 0, size: MAP_SIZE };
   }
 
+  function drawMapTitle(context, heading) {
+    const { title, x, width, align, stacked } = heading;
+    const outside = state.appearance.labelLayout === "outside";
+    if (outside || stacked) {
+      drawSingleLineAxisLabel(
+        context, title, x, outside ? 29 : 18, width, align, outside ? 34 : 22, getTitleColor(),
+      );
+    } else {
+      drawAxisLabel(context, title, x, 36, width, align, 22, getTitleColor());
+    }
+  }
+
   function createExportCanvas(scale) {
     const canvas = document.createElement("canvas");
     canvas.width = MAP_SIZE * scale;
@@ -2398,7 +2491,9 @@
     }
     const axisColors = getAxisColors();
     const axisInset = (MAP_SIZE * (100 - state.appearance.axisLength)) / 200;
+    const heading = getMapHeading();
     const axisStart = axisInset;
+    const verticalStart = Math.max(axisStart, heading.minAxisTop);
     const axisEnd = MAP_SIZE - axisInset;
     const axisArrowSize = state.appearance.axisArrowSize;
     const axisShaftStart = axisStart + axisArrowSize;
@@ -2424,7 +2519,7 @@
     horizontalGradient.addColorStop(1, axisColors.end);
     const verticalGradient = context.createLinearGradient(
       MAP_SIZE / 2,
-      axisShaftStart,
+      verticalStart + axisArrowSize,
       MAP_SIZE / 2,
       axisShaftEnd,
     );
@@ -2443,7 +2538,7 @@
 
     context.strokeStyle = verticalGradient;
     context.beginPath();
-    context.moveTo(MAP_SIZE / 2, axisShaftStart);
+    context.moveTo(MAP_SIZE / 2, verticalStart + axisArrowSize);
     context.lineTo(MAP_SIZE / 2, axisShaftEnd);
     context.stroke();
     drawArrowHead(
@@ -2465,7 +2560,7 @@
     drawArrowHead(
       context,
       MAP_SIZE / 2,
-      axisStart,
+      verticalStart,
       -Math.PI / 2,
       axisColors.start,
       axisArrowSize,
@@ -2481,8 +2576,15 @@
     context.restore();
 
     if (!isOutsideLayout) {
-      drawAxisLabel(context, state.mapTitle, 18, 36, 220, "left", 22);
-      drawAxisLabel(context, state.axis.top, MAP_SIZE / 2, 27, 300);
+      drawMapTitle(context, heading);
+      if (heading.stacked) {
+        const { y, lineHeight, width, fontSize } = stackedLabel;
+        heading.topLines.forEach((line, index) => {
+          drawSingleLineAxisLabel(context, line, MAP_SIZE / 2, y + index * lineHeight, width, "center", fontSize);
+        });
+      } else {
+        drawAxisLabel(context, state.axis.top, MAP_SIZE / 2, 27, 300);
+      }
       drawAxisLabel(context, state.axis.bottom, MAP_SIZE / 2, MAP_SIZE - 27, 300);
       drawAxisLabel(context, state.axis.left, 18, MAP_SIZE / 2, 220, "left");
       drawAxisLabel(context, state.axis.right, MAP_SIZE - 18, MAP_SIZE / 2, 220, "right");
@@ -2504,7 +2606,7 @@
       );
       context.restore();
 
-      drawSingleLineAxisLabel(context, state.mapTitle, MAP_SIZE / 2, 29, 672, "center", 34);
+      drawMapTitle(context, heading);
       drawSingleLineAxisLabel(context, state.axis.top, MAP_SIZE / 2, 108, 448);
       drawSingleLineAxisLabel(context, state.axis.bottom, MAP_SIZE / 2, 774, 448);
       if (state.appearance.verticalSideLabels) {
@@ -2562,9 +2664,24 @@
         state.mapTitle = dom.mapTitleInput.value;
       },
       () => {
-        const title = state.mapTitle.trim();
-        dom.mapTitleDisplay.textContent = title;
-        dom.mapTitleDisplay.hidden = !title;
+        renderMapHeading();
+        savePreferencesSoon();
+      },
+    );
+
+    for (const button of dom.titleAlignButtons) {
+      button.addEventListener("click", () => setTitleOption("titleAlign", button.dataset.titleAlign));
+    }
+    for (const button of dom.titleColorButtons) {
+      button.addEventListener("click", () => setTitleOption("titleColorMode", button.dataset.titleColorMode));
+    }
+    bindStatefulControl(
+      dom.titleColorInput,
+      () => {
+        state.appearance.titleColor = dom.titleColorInput.value.toLowerCase();
+      },
+      () => {
+        renderTitleColor();
         savePreferencesSoon();
       },
     );
@@ -2582,7 +2699,8 @@
           state.axis[key] = input.value;
         },
         () => {
-          renderAxisLabel(label, key, input.value);
+          if (key === "top") renderMapHeading();
+          else renderAxisLabel(label, key, input.value);
           savePreferencesSoon();
         },
       );
@@ -2919,7 +3037,44 @@
     );
   }
 
+  function configureMapMenu() {
+    const compactLayout = window.matchMedia("(width < 1200px)");
+    let userExpanded;
+
+    function updateVisibility() {
+      const expanded = mobileLayout.matches || (userExpanded ?? !compactLayout.matches);
+      dom.mapMenu.hidden = !expanded;
+      dom.mapMenuToggle.setAttribute("aria-expanded", String(expanded));
+      dom.mapMenuToggle.querySelector("span").textContent = expanded
+        ? "右メニューを隠す"
+        : "右メニューを表示";
+      scheduleMapViewRefresh();
+    }
+
+    const updateLayout = () => {
+      if (mobileLayout.matches) {
+        dom.canvasPanel.prepend(dom.mapMenu);
+        dom.workspace.after(dom.siteFooter);
+      } else {
+        dom.canvasPanel.before(dom.mapMenu);
+        dom.mapMenu.append(dom.siteFooter);
+      }
+      updateVisibility();
+    };
+
+    dom.mapMenuToggle.addEventListener("click", () => {
+      const center = pendingMapViewCenterRatio || getMapViewCenterRatio();
+      userExpanded = dom.mapMenu.hidden;
+      updateVisibility();
+      if (mapViewMode === "manual") restoreMapViewCenter(center);
+    });
+    compactLayout.addEventListener("change", updateVisibility);
+    mobileLayout.addEventListener("change", updateLayout);
+    updateLayout();
+  }
+
   function configureMapView() {
+    configureMapMenu();
     dom.zoomOutButton.addEventListener("click", () => adjustMapViewZoom(-MAP_ZOOM_STEP));
     dom.zoomInButton.addEventListener("click", () => adjustMapViewZoom(MAP_ZOOM_STEP));
     dom.actualSizeButton.addEventListener("click", () => {
@@ -2937,21 +3092,9 @@
     });
 
     if ("ResizeObserver" in window) {
-      let lastViewportWidth = 0;
-      const viewportObserver = new ResizeObserver((entries) => {
-        const width = entries[0]?.contentRect.width || 0;
-        if (Math.abs(width - lastViewportWidth) < 0.5) return;
-        lastViewportWidth = width;
-        scheduleMapViewRefresh();
-      });
+      const viewportObserver = new ResizeObserver(scheduleMapViewRefresh);
       viewportObserver.observe(dom.mapViewport);
       mapViewObservers.push(viewportObserver);
-
-      const surroundingLayoutObserver = new ResizeObserver(scheduleMapViewRefresh);
-      surroundingLayoutObserver.observe(dom.canvasPanelHeader);
-      surroundingLayoutObserver.observe(dom.mapViewToolbar);
-      surroundingLayoutObserver.observe(dom.selectionStatus);
-      mapViewObservers.push(surroundingLayoutObserver);
     }
 
     window.addEventListener("resize", scheduleMapViewRefresh);

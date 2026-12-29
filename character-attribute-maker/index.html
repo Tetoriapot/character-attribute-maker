@@ -30,7 +30,7 @@
         <div class="brand-mark" aria-hidden="true">＋</div>
         <div>
           <h1>キャラ属性メーカー</h1>
-          <p>画像をドラッグして、キャラクターの属性マップを作ろう</p>
+          <p>画像をドラッグして属性マップを作成</p>
         </div>
       </div>
 
@@ -86,6 +86,21 @@
             すべて初期化
           </button>
         </div>
+
+        <button
+          id="mapMenuToggle"
+          class="button button-secondary button-compact map-menu-toggle"
+          type="button"
+          aria-controls="mapMenu"
+          aria-expanded="true"
+        >
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="17" height="15" rx="2" />
+            <path d="M12 3v14" />
+            <path class="menu-arrow" d="M6 7l3 3-3 3" />
+          </svg>
+          <span>右メニューを隠す</span>
+        </button>
       </div>
     </header>
 
@@ -111,8 +126,8 @@
             />
           </label>
 
-          <div class="layout-position-control">
-            <span id="labelLayoutLabel" class="field-label">タイトル・評価語の配置</span>
+          <details id="labelLayoutDetails" class="layout-position-control">
+            <summary id="labelLayoutLabel" class="field-label">タイトル・評価語の配置</summary>
             <div class="segmented-control" role="group" aria-labelledby="labelLayoutLabel">
               <button id="insideLabelLayoutButton" type="button" aria-pressed="true">
                 図の内側
@@ -132,9 +147,30 @@
               </label>
             </div>
             <small class="field-help">
-              外側を選ぶと、タイトルと上下左右の言葉をマップ枠の外へ配置します。長い言葉は省略表示されます
+              「図の外側」ではタイトルと上下左右の評価語をマップ枠の外に表示します。長い言葉は末尾を省略します。
             </small>
-          </div>
+
+            <div class="title-setting">
+              <span id="titleAlignLabel" class="field-label">タイトルの位置</span>
+              <div class="segmented-control title-align-options" role="group" aria-labelledby="titleAlignLabel">
+                <button type="button" data-title-align="left" aria-pressed="true">左寄せ</button>
+                <button type="button" data-title-align="center" aria-pressed="false">中央</button>
+                <button type="button" data-title-align="right" aria-pressed="false">右寄せ</button>
+              </div>
+            </div>
+
+            <div class="title-setting">
+              <span id="titleColorLabel" class="field-label">タイトルの色</span>
+              <div class="segmented-control" role="group" aria-labelledby="titleColorLabel">
+                <button type="button" data-title-color-mode="shared" aria-pressed="true">文字色と同じ</button>
+                <button type="button" data-title-color-mode="custom" aria-pressed="false" aria-controls="titleColorField">別の色</button>
+              </div>
+              <label id="titleColorField" class="color-control" hidden>
+                <input id="titleColorInput" type="color" value="#26332f" aria-label="タイトルの色を選択" />
+                <span id="titleColorValue">#26332F</span>
+              </label>
+            </div>
+          </details>
 
           <div class="axis-input-grid">
             <label class="field">
@@ -772,7 +808,7 @@
         </section>
       </aside>
 
-      <section class="canvas-panel" aria-labelledby="mapHeading">
+      <aside id="mapMenu" class="map-menu" aria-labelledby="mapHeading">
         <div class="canvas-panel-header">
           <div>
             <p class="eyebrow">EDIT MAP</p>
@@ -838,7 +874,9 @@
         <p id="mapZoomHelp" class="map-view-help">
           表示倍率は編集画面だけに反映され、PNGの出力サイズには影響しません。
         </p>
+      </aside>
 
+      <section class="canvas-panel" aria-labelledby="mapHeading">
         <div
           id="mapViewport"
           class="map-viewport"
@@ -942,7 +980,7 @@
               <span class="help-step-number" aria-hidden="true">1</span>
               <div>
                 <strong>タイトルと軸を決める</strong>
-                <p>左の「タイトルと軸ラベル」で、図の名前と上下左右の評価語を入力します。</p>
+                <p>「タイトルと軸ラベル」で図の名前と上下左右の評価語を入力します。「タイトル・評価語の配置」を開くと、タイトルの位置と色も選べます。</p>
               </div>
             </li>
             <li>
@@ -970,6 +1008,7 @@
 
           <section class="info-dialog-section" aria-labelledby="helpOperationsHeading">
             <h3 id="helpOperationsHeading">画像の操作</h3>
+            <p class="help-menu-note">画面右上の「右メニューを隠す」を押すと、マップの表示領域が広がります。倍率を変更するときは「右メニューを表示」を押します。</p>
             <div class="help-tip-grid">
               <div><strong>移動</strong><span>画像をドラッグ</span></div>
               <div><strong>サイズ</strong><span>選択枠の右下をドラッグ</span></div>
