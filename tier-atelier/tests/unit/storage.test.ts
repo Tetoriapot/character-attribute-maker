@@ -25,6 +25,30 @@ const decoder = vi.fn(async (blob: Blob) => {
 });
 const jsonFile = (value: unknown) => new File([JSON.stringify(value)], '日本語 バックアップ.json', { type: 'application/json' });
 
+describe('adding images to a rank', () => {
+  it('appends in file order, leaving the tray and existing placements intact', () => {
+    const tray = sample(), first = sample(), images = [sample(), sample()];
+    const project = editProject(createProject(), { type: 'images.add', images: [tray] });
+    const tierId = project.tiers[1]!.id;
+    const before = editProject(project, { type: 'images.add', tierId, images: [first] });
+    const after = editProject(before, { type: 'images.add', tierId, images });
+    expect(after.unrankedItemIds).toEqual([tray.item.id]);
+    expect(after.tiers[1]!.itemIds).toEqual([first.item.id, ...images.map(({ item }) => item.id)]);
+    expect(hasValidPlacements(after)).toBe(true);
+  });
+  it('rejects the entire batch for a locked or missing destination', () => {
+    const project = createProject(), tier = project.tiers[0]!;
+    tier.locked = true;
+    for (const tierId of [tier.id, crypto.randomUUID()]) {
+      expect(() => editProject(project, { type: 'images.add', tierId, images: [sample(), sample()] })).toThrow();
+    }
+    expect(project.items).toEqual({});
+    expect(project.assets).toEqual({});
+    expect(project.unrankedItemIds).toEqual([]);
+    expect(tier.itemIds).toEqual([]);
+  });
+});
+
 describe('IndexedDB transactions and shared images', () => {
   let database: AtelierDatabase;
   beforeEach(() => { database = new AtelierDatabase(`test-${crypto.randomUUID()}`); });

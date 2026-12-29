@@ -1,5 +1,6 @@
-type IconName = 'plus' | 'grip' | 'up' | 'down' | 'close' | 'copy' | 'trash' | 'lock' | 'text' | 'settings' | 'layers' | 'help' | 'panel' | 'check' | 'arrow' | 'info' | 'sun' | 'moon';
+type IconName = 'plus' | 'imagePlus' | 'grip' | 'up' | 'down' | 'close' | 'copy' | 'trash' | 'lock' | 'text' | 'settings' | 'layers' | 'help' | 'panel' | 'check' | 'arrow' | 'info' | 'sun' | 'moon';
 const paths: Record<IconName, string> = {
+  imagePlus: 'M12 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7M3 17l5-5 4 4 3-3 6 6M8 8h.5M18 2v6m-3-3h6',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5',
   moon: 'M20 15A8 8 0 0 1 9 4a8 8 0 1 0 11 11Z',
   plus: 'M12 5v14M5 12h14', grip: 'M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01',

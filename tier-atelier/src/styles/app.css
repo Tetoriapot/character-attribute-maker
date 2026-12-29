@@ -140,8 +140,28 @@ input[type='color']::-webkit-color-swatch { border: 0; border-radius: 2px; }
 .backup-actions { padding-top: 20px; border-top: 1px solid var(--line); }
 .backup-actions > .button { margin-bottom: 22px; }
 .image-import > p { font-size: 13px; }
-.image-import > .field { margin-top: 24px; }
-.file-drop-hint { border: 1px dashed #b8c6b0; padding: 30px 14px; text-align: center; font-size: 12px; color: #596653; background: #f5f8f1; border-radius: 7px; }
+.image-import .form-feedback { overflow-wrap: anywhere; }
+.image-limits summary { cursor: pointer; font-size: 12px; padding: 12px 0 4px; }
+.file-drop-hint { border: 1px dashed #b8c6b0; padding: 12px 8px; text-align: center; font-size: 12px; color: #596653; background: #f5f8f1; border-radius: 7px; }
+.tray-images { display: grid; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.tray-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; max-height: min(30dvh, 260px); overflow: auto; padding: 4px; }
+.tray-image { position: relative; border: 1px solid var(--line); padding: 3px; min-width: 0; width: 100%; border-radius: 7px; outline-offset: 1px; }
+.virtual-cell .tray-image { outline-offset: -3px; }
+.tray-image:hover, .tray-image[aria-pressed='true'] { border-color: var(--accent); }
+.tray-image[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--accent); }
+.tray-image .item-thumbnail { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 4px; }
+.tray-image-name { display: block; font-size: 11px; padding: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tray-image-check { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 21px; height: 21px; background: var(--accent); border: 1px solid white; color: white; border-radius: 50%; }
+@media (max-height: 700px) {
+  .dialog:has(.image-import) { max-height: calc(100dvh - 16px); }
+  .dialog:has(.image-import) .dialog-heading { padding: 8px 14px; }
+  .dialog-content:has(.image-import) { padding: 12px 14px; }
+  .image-import .field { margin-bottom: 10px; }
+  .image-import .field > label, .image-import .field-hint { margin-block: 0 4px; }
+  .file-drop-hint { padding: 8px 4px; }
+  .tray-images { margin-top: 8px; padding-top: 8px; gap: 6px; }
+  .tray-image-grid { max-height: 26dvh; }
+}
 .import-errors { padding: 15px 15px 15px 28px; background: #fff0ed; color: #9c302c; border-radius: 7px; font-size: 12px; overflow-wrap: anywhere; }
 .import-errors li + li { margin-top: 10px; }
 @media (max-width: 720px) {

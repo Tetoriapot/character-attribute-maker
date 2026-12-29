@@ -55,6 +55,7 @@ export default function App() {
   const [leftVisible, setLeftVisible] = useState(true);
   const [rightVisible, setRightVisible] = useState(true);
   const [dialog, setDialog] = useState<'add' | 'help' | 'updates' | 'tiers' | 'rename' | 'properties' | 'projects' | 'images' | 'export' | null>(null);
+  const [imageTierId, setImageTierId] = useState<string | null>(null);
   const project = useEditor((state) => state.project);
   const editEpoch = useEditor((state) => state.editEpoch);
   const dirty = useEditor((state) => state.dirty);
@@ -103,8 +104,20 @@ export default function App() {
     if ((dialog === 'properties' || dialog === 'add') && !confirmDrafts()) return;
     clearError(); setDialog(next);
   }
-  function importImages(files: File[]) {
-    if (files.length && !busy && confirmDrafts()) { setDialog('images'); void addImages(files); }
+  function openImages(tierId: string | null) {
+    useEditor.setState({ imageErrors: [], error: null, announcement: '' });
+    setImageTierId(tierId);
+    setDialog('images');
+  }
+  function importImages(files: File[], dropTierId: string | null = null) {
+    if (!files.length || busy || !confirmDrafts()) return;
+    const tierId = dialog === 'images' ? imageTierId : dropTierId;
+    openImages(tierId);
+    if (project.tiers.find((tier) => tier.id === tierId)?.locked) {
+      useEditor.setState({ error: t.errors.locked });
+      return;
+    }
+    void addImages(files, tierId);
   }
   if (!ready) return <main className="loading-screen"><h1>{t.brand}</h1><p role={loadError ? 'alert' : 'status'}>{loadError ?? s.loading}</p>{loadError && <button className="button primary" onClick={() => void initializeStorage()}>{s.retryLoad}</button>}</main>;
 
@@ -112,7 +125,11 @@ export default function App() {
     onDragStart={(event) => useEditor.setState({ draggingId: event.operation.source ? String(event.operation.source.id) : null })}
     onDragEnd={(event) => { handleDrop(event); useEditor.setState({ draggingId: null }); }}>
     <div className="app" onDragOver={(event) => { if (event.dataTransfer.types.includes('Files')) event.preventDefault(); }} onDrop={(event) => {
-      if (event.dataTransfer.types.includes('Files')) { event.preventDefault(); importImages(Array.from(event.dataTransfer.files)); }
+      if (event.dataTransfer.types.includes('Files')) {
+        event.preventDefault();
+        const row = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-tier-id]') : null;
+        importImages(Array.from(event.dataTransfer.files), row?.dataset.tierId);
+      }
     }} onPaste={(event) => {
       if (event.target instanceof Element && event.target.closest('input, textarea, [contenteditable="true"]')) return;
       const files = Array.from(event.clipboardData.files).filter((file) => file.type.startsWith('image/'));
@@ -144,7 +161,7 @@ export default function App() {
         {leftVisible && <aside className="left-panel" aria-label={t.tierList}><Sidebar onRenameTiers={renameTiers} onSelect={choose} onAddTier={addTier} onAddText={addText} /></aside>}
         <main className="canvas"><div className="save-notice"><Icon name="info" size={16} /><span>{s.saveHint}</span></div>
           {(!rightVisible || compact) && !dialog && <Feedback />}
-          <Board key={project.id} onSelect={choose} onAddTier={addTier} onAddText={addText} onAddImages={() => setDialog('images')} />
+          <Board key={project.id} onSelect={choose} onAddTier={addTier} onAddText={addText} onAddImages={openImages} />
           <footer className="canvas-footer"><span>{t.itemCount(Object.keys(project.items).length)}</span><button onClick={() => void exportProject()}>{s.backup}</button></footer>
         </main>
         {!compact && rightVisible && <aside className="right-panel" aria-label={t.properties}><div className="panel-heading"><h2>{t.properties}</h2><Icon name="settings" size={17} /></div><Properties key={editEpoch} /></aside>}
@@ -162,7 +179,7 @@ export default function App() {
       {dialog === 'rename' && <RenameTiers key={project.id} onClose={closeDialog} />}
       {dialog === 'properties' && <Dialog drawer title={t.properties} onClose={closeDialog} closeDisabled={busy}><Properties key={editEpoch} /></Dialog>}
       {dialog === 'projects' && <Dialog title={s.projects} onClose={closeDialog} closeDisabled={busy}><ProjectManager onClose={closeDialog} /></Dialog>}
-      {dialog === 'images' && <Dialog title={s.images} onClose={closeDialog} closeDisabled={busy}><ImageImport /></Dialog>}
+      {dialog === 'images' && <Dialog title={s.images} onClose={closeDialog} closeDisabled={busy}><ImageImport tierId={imageTierId} onDestination={openImages} onClose={closeDialog} /></Dialog>}
       {dialog === 'export' && <Dialog title={e.title} onClose={closeDialog} closeDisabled={busy}><Suspense fallback={<p role="status">{e.updating}</p>}><ExportPanel key={project.id} /></Suspense></Dialog>}
       <SharedProject /><ItemDeleteTarget />
       <span className="visually-hidden">{h.shortcuts}</span>

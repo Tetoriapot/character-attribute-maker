@@ -48,6 +48,129 @@ async function restore(page: Page, text: string) {
   await manager(page).getByLabel('JSONから復元', { exact: true }).setInputFiles({ name: '画像を含む バックアップ.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 }
 
+test('rank image import keeps valid files together through undo, reload and JSON restore', async ({ page }) => {
+  const dialog = imageDialog(page);
+  const row = page.getByRole('region', { name: 'ランク「A」', exact: true });
+  const files = await pictures(page, 24);
+  files.splice(1, 0, { name: '破損.png', mimeType: 'image/png', buffer: Buffer.from('bad') });
+  await row.getByRole('button', { name: 'ランク「A」に画像を追加' }).click();
+  await expect(dialog.getByLabel('追加先').locator('option:checked')).toHaveText('A');
+  await dialog.getByLabel('画像ファイルを選択').setInputFiles(files);
+  await expect(dialog.getByRole('status')).toContainText('ランク「A」に画像を24枚追加しました');
+  await expect(dialog.getByRole('alert')).toContainText('破損.png');
+  await dialog.getByRole('button', { name: '閉じる' }).click();
+  const names = row.locator('.item-name');
+  await expect(names).toHaveCount(24);
+  await expect(names.nth(1)).toHaveText('日本語 画像02');
+  await expect(page.getByTestId('unranked-items').locator('.item-card')).toHaveCount(0);
+  await page.getByRole('button', { name: '元に戻す', exact: true }).click();
+  await expect(page.locator('.item-card')).toHaveCount(0);
+  await page.getByRole('button', { name: 'やり直す', exact: true }).click();
+  await expect(names).toHaveCount(24);
+  await expect(page.getByTestId('save-status')).toHaveText('保存済み');
+  await page.reload();
+  await expect(names).toHaveCount(24);
+  const before = await backup(page);
+  expect(before.data.blobs).toHaveLength(24);
+  await restore(page, before.text);
+  await expect(manager(page)).not.toBeVisible();
+  await expect(row.locator('.item-thumbnail')).toHaveCount(24);
+  expect((await backup(page)).data.project.tiers).toEqual(before.data.project.tiers);
+});
+
+test('multiple tray images move once in tray order and the default destination resets', async ({ page, isMobile }) => {
+  const dialog = imageDialog(page);
+  await upload(page, await pictures(page, 4));
+  await openImages(page);
+  await dialog.getByLabel('追加先').selectOption({ label: 'S' });
+  const tray = dialog.getByRole('region', { name: '未分類から選択' });
+  const confirm = tray.getByRole('button', { name: /選択した画像を追加/ });
+  await expect(confirm).toBeDisabled();
+  const third = tray.getByRole('button', { name: '「日本語 画像03」を選択' });
+  if (isMobile) await third.tap();
+  else await third.press('Space');
+  await expect(third).toHaveAttribute('aria-pressed', 'true');
+  await tray.getByRole('button', { name: '「日本語 画像01」を選択' }).click();
+  await expect(confirm).toContainText('2枚');
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()).violations).toEqual([]);
+  await confirm.click();
+  await expect(dialog).not.toBeVisible();
+  const names = page.getByRole('region', { name: 'ランク「S」', exact: true }).locator('.item-name');
+  await expect(names).toHaveText(['日本語 画像01', '日本語 画像03']);
+  const remaining = page.getByTestId('unranked-items').locator('.item-name');
+  await expect(remaining).toHaveText(['日本語 画像02', '日本語 画像04']);
+  await page.getByRole('button', { name: '元に戻す', exact: true }).click();
+  await expect(remaining).toHaveCount(4);
+  await expect(names).toHaveCount(0);
+  await page.getByRole('button', { name: 'やり直す', exact: true }).click();
+  await expect(names).toHaveCount(2);
+  expect((await backup(page)).data.blobs).toHaveLength(4);
+  await openImages(page);
+  await expect(dialog.getByLabel('追加先')).toHaveValue('');
+});
+
+test('rank picker virtualizes a large tray and keeps offscreen selections without showing hidden names', async ({ page }) => {
+  await upload(page, await pictures(page, 100));
+  await page.locator('.editing-tools > summary').click();
+  await page.locator('.editing-tools').getByLabel('画像名を一括で非表示').check();
+  await page.getByRole('button', { name: 'ランク「B」に画像を追加' }).click();
+  const dialog = imageDialog(page);
+  await expect(dialog.locator('.tray-image-name')).toHaveCount(0);
+  expect(await dialog.locator('.tray-image').count()).toBeLessThan(100);
+  await dialog.getByRole('button', { name: '「日本語 画像01」を選択' }).press('Space');
+  await page.keyboard.press('End');
+  await expect(dialog.getByRole('button', { name: '「日本語 画像100」を選択' })).toBeFocused();
+  await page.keyboard.press('Space');
+  await dialog.getByRole('button', { name: '選択した画像を追加（2枚）' }).click();
+  await expect(page.getByRole('region', { name: 'ランク「B」', exact: true }).locator('.item-name')).toHaveText(['日本語 画像01', '日本語 画像100']);
+});
+
+test('the picker carries over selected tray images and respects the chosen rank for paste', async ({ page }) => {
+  const files = await pictures(page, 3);
+  await upload(page, files);
+  await page.locator('.editing-tools > summary').click();
+  await page.getByRole('button', { name: '複数選択', exact: true }).click();
+  const tray = page.getByTestId('unranked-items');
+  await tray.getByRole('button', { name: '「日本語 画像02」を選択' }).click();
+  await page.getByRole('button', { name: 'ランク「C」に画像を追加' }).click();
+  const dialog = imageDialog(page);
+  await expect(dialog.getByRole('button', { name: '「日本語 画像02」を選択' })).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: '「日本語 画像03」を選択' }).click();
+  await dialog.getByLabel('追加先').selectOption({ label: 'D' });
+  await dialog.evaluate((element, base64) => {
+    const data = new DataTransfer();
+    data.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], '貼り付け.png', { type: 'image/png' }));
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
+  }, files[0]!.buffer.toString('base64'));
+  await expect(dialog.getByRole('status')).toContainText('ランク「D」に画像を1枚追加しました');
+  await dialog.getByRole('button', { name: '選択した画像を追加（2枚）' }).click();
+  await expect(page.getByRole('region', { name: 'ランク「D」', exact: true }).locator('.item-name')).toHaveText(['貼り付け', '日本語 画像02', '日本語 画像03']);
+  await expect(tray.locator('.item-name')).toHaveText(['日本語 画像01']);
+});
+
+test('a file drop on a rank respects its lock and never silently imports to the tray', async ({ page, isMobile }) => {
+  const row = page.getByRole('region', { name: 'ランク「S」', exact: true });
+  const dialog = imageDialog(page);
+  const file = (await pictures(page, 1))[0]!;
+  const drop = () => row.locator('.item-zone').evaluate((zone, base64) => {
+    const data = new DataTransfer();
+    for (const name of ['一.png', '二.png']) data.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type: 'image/png' }));
+    zone.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  }, file.buffer.toString('base64'));
+  await drop();
+  await expect(dialog.getByRole('status')).toContainText('ランク「S」に画像を2枚追加しました');
+  await dialog.getByRole('button', { name: '閉じる' }).click();
+  await row.getByLabel('ランク「S」を編集').click();
+  await page.getByLabel('ランクをロック', { exact: true }).check();
+  if (isMobile) await page.getByRole('dialog').getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(row.getByRole('button', { name: 'ランク「S」に画像を追加' })).toBeDisabled();
+  await drop();
+  await expect(dialog.getByRole('alert')).toContainText('ロックを解除');
+  await expect(dialog.getByLabel('画像ファイルを選択')).toBeDisabled();
+  await expect(dialog.getByLabel('追加先').locator('option:checked')).toBeDisabled();
+  await expect(page.locator('.item-card')).toHaveCount(2);
+});
+
 test('24 images, metadata, movement and shared item duplication persist after reload', async ({ page, isMobile }, testInfo) => {
   await upload(page, await pictures(page, 24));
   await expect(page.locator('.item-card')).toHaveCount(24);

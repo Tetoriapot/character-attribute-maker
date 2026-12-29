@@ -22,7 +22,7 @@ export type EditorCommand =
   | { type: 'tier.delete' | 'tier.duplicate'; id: ID }
   | { type: 'tier.move'; id: ID; index: number }
   | { type: 'item.add'; name: string; description: string; tags: string[] }
-  | { type: 'images.add'; images: { asset: Asset; item: Item }[] }
+  | { type: 'images.add'; images: { asset: Asset; item: Item }[]; tierId?: ID | null }
   | { type: 'item.update'; id: ID; name: string; description: string; tags: string[] }
   | { type: 'item.delete' | 'item.duplicate'; id: ID }
   | { type: 'items.delete'; ids: ID[] }
@@ -184,11 +184,14 @@ export function editProject(project: Project, command: EditorCommand, listener?:
         break;
       }
       case 'images.add': {
+        const tier = command.tierId == null ? undefined : getTier(draft, command.tierId);
+        ensureUnlocked(tier);
+        const destination = tier?.itemIds ?? draft.unrankedItemIds;
         for (const { asset, item } of command.images) {
           if (draft.assets[asset.id] || draft.items[item.id] || item.assetId !== asset.id) throw new EditorError(t.errors.unexpected);
           draft.assets[asset.id] = asset;
           draft.items[item.id] = item;
-          draft.unrankedItemIds.push(item.id);
+          destination.push(item.id);
         }
         break;
       }

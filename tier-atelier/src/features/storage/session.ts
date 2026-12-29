@@ -164,7 +164,7 @@ function currentImageBytes() {
   return totalBytes([...state.records.values()].filter((record) => keys.has(record.id)));
 }
 
-export function addImages(files: File[]) {
+export function addImages(files: File[], tierId: string | null = null) {
   return exclusive(async () => {
     set({ imageErrors: [], progress: s.importing });
     validateBatch(files);
@@ -180,13 +180,14 @@ export function addImages(files: File[]) {
       set({ progress: s.progress(index + 1, files.length) });
     }
     if (prepared.length) {
-      const next = recordEdit(get().project, get().history, { type: 'images.add', images: prepared });
+      const next = recordEdit(get().project, get().history, { type: 'images.add', images: prepared, tierId });
       const records = new Map(get().records), thumbnails = { ...get().thumbnails };
       for (const image of prepared) {
         pending.set(image.record.id, image.record); records.set(image.record.id, image.record);
         thumbnails[image.asset.id] = URL.createObjectURL(image.record.thumbnail);
       }
-      set({ ...next, records, thumbnails, dirty: true, announcement: s.imported(prepared.length) });
+      const tier = next.project.tiers.find((entry) => entry.id === tierId);
+      set({ ...next, records, thumbnails, dirty: true, announcement: tier ? s.addedToTier(tier.name, prepared.length) : s.imported(prepared.length) });
       // Failure must not discard the validated images or prevent an emergency backup.
       await flushSave().catch(() => undefined);
     }
