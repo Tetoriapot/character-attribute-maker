@@ -29,6 +29,11 @@ async function addItem(page: Page, mobile: boolean, name: string) {
 
 test('initial editor is accessible and shows autosave status', async ({ page, isMobile }, testInfo) => {
   await expect(page.getByRole('heading', { name: '新しいTier表', exact: true })).toBeVisible();
+  const board = page.getByRole('region', { name: 'Tier表', exact: true });
+  await expect(board.getByText('Tier表', { exact: true })).not.toBeVisible();
+  await expect(board.getByText('ランクやアイテムを選んで編集')).not.toBeVisible();
+  await expect(board.locator('.board-meta')).toHaveText('5ランク/0アイテム');
+  await expect(board.getByRole('button', { name: 'プロジェクト設定', exact: true })).toBeVisible();
   await expect(page.locator('.tier-row')).toHaveCount(5);
   await expect(page.getByRole('main').getByText('IndexedDBに自動保存')).not.toBeVisible();
   await expect(page.locator('.editing-tools > summary')).toBeVisible();

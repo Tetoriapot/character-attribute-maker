@@ -83,10 +83,14 @@ export function Board({ onSelect, onAddText, onAddTier, onAddImages }: { onSelec
   const labelWidth = useLabelWidth(project.tiers, project.style);
   const backgroundUrl = useAssetUrl(style.backgroundMode === 'image' ? style.backgroundAssetId : null);
   return <><EditingTools /><div ref={viewport} className="board-viewport" role="region" aria-label={t.board} tabIndex={0}><div className={`design-surface ${grid ? 'editing-grid' : ''}`} style={{ ...appearance(project.style, backgroundUrl), '--design-label': `${labelWidth}px`, zoom: zoom / 100, width: viewportWidth || undefined } as CSSProperties}>
-    <div className={`canvas-heading title-${style.titleDecoration}`} style={{ textAlign: style.titleAlign }}><div className={!style.showTitle ? 'visually-hidden' : ''}><span className="eyebrow">{t.board}</span><h1 id="board-heading" tabIndex={-1} className={!project.title ? 'visually-hidden' : undefined}>{project.title || t.untitledProject}</h1>{project.description && <p className="project-description">{project.description}</p>}</div>
+    <div className={`canvas-heading title-${style.titleDecoration}`} style={{ textAlign: style.titleAlign }}>
+      <div className={!style.showTitle ? 'visually-hidden' : ''}>
+        <h1 id="board-heading" tabIndex={-1} className={!project.title ? 'visually-hidden' : undefined}>{project.title || t.untitledProject}</h1>
+        {project.description && <p className="project-description">{project.description}</p>}
+      </div>
       <button className="icon-button" onClick={() => onSelect({ kind: 'project' })} aria-label={t.projectSettings} title={t.projectSettings}><Icon name="settings" /></button>
     </div>
-    <div className="board-meta"><span>{t.boardHint}</span><span>{t.tierCount(project.tiers.length)}<span className="meta-divider">/</span>{t.itemCount(Object.keys(project.items).length)}</span></div>
+    <div className="board-meta">{t.tierCount(project.tiers.length)}<span className="meta-divider">/</span>{t.itemCount(Object.keys(project.items).length)}</div>
     <div className="tier-board" aria-label={t.board}>
       {project.tiers.map((tier, index) => <TierRow key={tier.id} tier={tier} index={index} project={project} visible={visible} selection={selection} onSelect={onSelect} onAddImages={onAddImages} />)}
       {project.tiers.length === 0 && <div className="empty-board"><Icon name="layers" size={30} /><h2>{t.noTiers}</h2><p>{t.noTiersHint}</p></div>}

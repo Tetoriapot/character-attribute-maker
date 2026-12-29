@@ -47,7 +47,7 @@ export const ja = {
   storageTitle: 'このブラウザに保存',
   storageNotice: '確定した編集は自動保存されます。「プロジェクト一覧」から作成・複製・削除、画像を含むJSONのバックアップ・復元ができます。ブラウザのデータを消す前にバックアップを保存してください。',
   storageShort: '未保存', textOnlyNotice: '画像は中央の「画像を追加」から登録できます。画像ファイルのドロップと貼り付けにも対応しています。',
-  board: 'Tier表', boardHint: 'ランクやアイテムを選んで編集',
+  board: 'Tier表',
   settings: '設定', panelLeft: 'ランクパネルの表示切替', panelRight: '設定パネルの表示切替',
   projectSettings: 'プロジェクト設定', chooseHint: 'ランクまたはアイテムを選んで編集します。',
   editing: '編集中', label: 'ラベル', preview: '配色プレビュー',

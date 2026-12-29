@@ -5,7 +5,7 @@
 .design-surface .canvas-heading h1 { font-size: var(--design-title-size); }
 .design-surface .title-line h1 { border-bottom: 2px solid currentColor; padding-bottom: 8px; }
 .design-surface .title-band h1 { background: #80808020; border-inline-start: 5px solid currentColor; padding: 6px 12px; }
-.design-surface .eyebrow, .design-surface .project-description, .design-surface .board-meta, .design-surface .tier-empty, .design-surface .collapsed-content { color: inherit; }
+.design-surface .project-description, .design-surface .board-meta, .design-surface .tier-empty, .design-surface .collapsed-content { color: inherit; }
 .design-surface .tier-board { display: flex; flex-direction: column; gap: var(--design-row-gap); background: transparent; border: 0; box-shadow: none; }
 .design-surface .tier-row { grid-template-columns: min(var(--tier-label, var(--design-label)), 40%) minmax(0, 1fr) 30px; min-height: var(--tier-height); background: transparent; border: 1px solid #80808070; border-radius: 0; }
 .design-surface .tier-row.collapsed { min-height: 64px; }
@@ -26,7 +26,6 @@
 .design-surface .tray-content { background: #8080800a; color: inherit; }
 .design-surface .empty-tray { color: var(--design-card-text); background: var(--design-card); border-radius: 8px; }
 .design-surface .empty-tray p { color: inherit; }
-.design-surface .board-meta { flex-wrap: wrap; }
 .design-panel { min-width: 0; }
 .design-section { border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 14px; }
 .design-section summary { cursor: pointer; font-size: 12px; font-weight: 700; padding: 10px 0; }

@@ -51,14 +51,12 @@
 .sidebar-section + .storage-note { margin-top: 60px; }
 .properties-content { padding: 25px 21px; }
 .canvas { padding: 24px clamp(18px, 2.6vw, 48px) 18px; min-width: 0; width: 100%; max-width: 1500px; margin: 0 auto; }
-.canvas-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin: 28px 0 20px; }
+.canvas-heading { display: flex; align-items: flex-start; gap: 14px; margin-bottom: 8px; }
 .canvas-heading > div { min-width: 0; }
-.eyebrow { font-size: 10px; color: #606e59; letter-spacing: .1em; }
-.canvas-heading h1 { font-size: clamp(20px, 1.9vw, 28px); font-weight: 650; letter-spacing: .015em; margin-top: 6px; line-height: 1.5; overflow-wrap: anywhere; }
-.canvas-heading .icon-button { margin-top: 22px; border: 1px solid #dce2d6; background: #fcfcfa; }
+.canvas-heading h1 { font-size: clamp(20px, 1.9vw, 28px); font-weight: 650; letter-spacing: .015em; line-height: 1.5; overflow-wrap: anywhere; }
+.canvas-heading .icon-button { margin-left: auto; border: 1px solid #dce2d6; background: #fcfcfa; }
 .project-description { color: #63705d; font-size: 12px; margin-top: 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.board-meta { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 10px; color: #606e59; }
-.board-meta > span:last-child { white-space: nowrap; }
+.board-meta { text-align: right; margin-bottom: 8px; font-size: 10px; color: #606e59; }
 .meta-divider { color: #b7bfb1; margin: 0 7px; }
 .tier-board { border: 1px solid #d8ded3; border-radius: 9px; background: #fff; box-shadow: 0 3px 9px #283b2410; }
 .tier-row { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) 30px; background: #fff; min-height: 105px; border-bottom: 1px solid #e3e6e0; }
@@ -121,9 +119,8 @@
   .workspace, .workspace.right-hidden, .workspace.left-hidden, .workspace.left-hidden.right-hidden { display: block; min-height: calc(100dvh - 110px); }
   .left-panel { display: none; }
   .canvas { padding: 16px 16px 95px; }
-  .canvas-heading { margin: 22px 0 16px; }
   .canvas-heading h1 { font-size: 22px; }
-  .board-meta { font-size: 9px; gap: 7px; }
+  .board-meta { font-size: 9px; }
   .tier-row { grid-template-columns: 64px minmax(0, 1fr) 29px; min-height: 104px; }
   .tier-grip { width: 18px; }
   .tier-name { width: calc(100% - 18px); padding-right: 7px; font-size: 24px; }
