@@ -4,7 +4,7 @@ export const storageText = {
   projectName: '新しいプロジェクト名', current: '編集中', empty: '保存済みのプロジェクトはありません。',
   deleteTitle: 'プロジェクトを削除しますか？', deleteHint: 'このプロジェクトと、ほかのプロジェクトで使われていない画像を削除します。元に戻せないため、必要な場合は先にJSONバックアップを保存してください。',
   loading: '保存データを読み込んでいます…', saving: '保存中…', saved: '保存済み', failed: '保存できませんでした',
-  retry: '保存を再試行', retryLoad: '読み込みを再試行', saveHint: '確定した編集内容を、このブラウザのIndexedDBに自動保存します。',
+  retry: '保存を再試行', retryLoad: '読み込みを再試行',
   backupHint: 'ブラウザのデータを削除すると保存内容も消えます。必要なプロジェクトはJSONバックアップを保存してください。',
   backup: 'JSONバックアップ', restore: 'JSONから復元', exporting: 'バックアップを作成中…', restoring: '復元データを検証中…',
   images: '画像を追加', imageType: '画像アイテム', imageHelp: '対応形式と容量の上限',

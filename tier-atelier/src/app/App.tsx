@@ -159,12 +159,15 @@ export default function App() {
       {saveError && <div className="storage-error" role="alert"><p>{saveError}</p><div className="tray-actions"><button className="button secondary small" disabled={busy} onClick={() => void flushSave().catch(() => undefined)}>{s.retry}</button><button className="button secondary small" disabled={busy} onClick={() => void exportProject()}>{s.backup}</button></div></div>}
       <div inert={busy} className={`workspace ${!leftVisible ? 'left-hidden' : ''} ${!rightVisible || compact ? 'right-hidden' : ''}`}>
         {leftVisible && <aside className="left-panel" aria-label={t.tierList}><Sidebar onRenameTiers={renameTiers} onSelect={choose} onAddTier={addTier} onAddText={addText} /></aside>}
-        <main className="canvas"><div className="save-notice"><Icon name="info" size={16} /><span>{s.saveHint}</span></div>
+        <main className="canvas">
           {(!rightVisible || compact) && !dialog && <Feedback />}
           <Board key={project.id} onSelect={choose} onAddTier={addTier} onAddText={addText} onAddImages={openImages} />
           <footer className="canvas-footer"><span>{t.itemCount(Object.keys(project.items).length)}</span><button onClick={() => void exportProject()}>{s.backup}</button></footer>
         </main>
-        {!compact && rightVisible && <aside className="right-panel" aria-label={t.properties}><div className="panel-heading"><h2>{t.properties}</h2><Icon name="settings" size={17} /></div><Properties key={editEpoch} /></aside>}
+        {!compact && rightVisible && <aside className="right-panel" aria-labelledby="properties-heading">
+          <h2 id="properties-heading" className="visually-hidden">{t.properties}</h2>
+          <Properties key={editEpoch} />
+        </aside>}
       </div>
       <nav inert={busy} className="mobile-toolbar" aria-label={t.editor}>
         <button onClick={() => setDialog('tiers')}><Icon name="layers" /><span>{t.tierList}</span></button>

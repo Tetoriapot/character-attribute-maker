@@ -30,10 +30,16 @@ async function addItem(page: Page, mobile: boolean, name: string) {
 test('initial editor is accessible and shows autosave status', async ({ page, isMobile }, testInfo) => {
   await expect(page.getByRole('heading', { name: '新しいTier表', exact: true })).toBeVisible();
   await expect(page.locator('.tier-row')).toHaveCount(5);
-  await expect(page.locator('.save-notice')).toContainText('IndexedDBに自動保存');
+  await expect(page.getByRole('main').getByText('IndexedDBに自動保存')).not.toBeVisible();
+  await expect(page.locator('.editing-tools > summary')).toBeVisible();
   await expect(page.getByTestId('save-status')).toHaveText('保存済み');
   if (isMobile) await expect(page.locator('.mobile-toolbar')).toBeVisible();
-  else await expect(page.getByRole('complementary', { name: 'プロパティ' })).toBeVisible();
+  else {
+    const panel = pane(page, false);
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'プロパティ', exact: true })).toHaveClass('visually-hidden');
+    await expect(panel.getByLabel('プロジェクト名', { exact: true })).toBeVisible();
+  }
   const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(accessibility.violations).toEqual([]);
   await page.screenshot({ path: `.qa/${testInfo.project.name}-initial.png`, fullPage: true });
