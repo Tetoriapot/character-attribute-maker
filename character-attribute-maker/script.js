@@ -1400,6 +1400,7 @@
     dom.outsideLabelLayoutButton.setAttribute("aria-pressed", String(isOutsideLayout));
     dom.outsideLabelOptions.hidden = !isOutsideLayout;
     dom.verticalSideLabelsInput.checked = state.appearance.verticalSideLabels;
+    dom.outerBackgroundGroup.hidden = !isOutsideLayout;
     dom.outerBackgroundGroup.disabled = !isOutsideLayout;
 
     dom.backgroundModeInput.value = state.appearance.backgroundMode;

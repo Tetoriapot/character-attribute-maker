@@ -1092,6 +1092,7 @@ input[type="range"] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.appearance-fieldset[hidden],
 .appearance-color-fields[hidden] {
   display: none;
 }
